@@ -1,7 +1,7 @@
 r"""Build the Miniville resident gallery from ColONEL-KFC galleries.
 
 Both pools come from G:\Galleries\Celebrities (the IMDb/TMDb gallery).
-G:\Gallery is an adult gallery and is banned as a source — see
+G:\Galleries\Performers is an adult gallery and is banned as a source — see
 scripts/purge_bad_casts.py which stripped its 364 casts from the pool DB.
 
 Per resident we:
@@ -29,7 +29,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 from miniville import db as mvdb  # noqa: E402
 from verify_celebrity_gender import MIN_VOTES, VOTE_MARGIN  # noqa: E402
 
-# G:\Gallery is an adult gallery — never a casting source.
+# G:\Galleries\Performers is an adult gallery — never a casting source.
 FEMALE_SRC = Path(r"G:\Galleries\Celebrities")
 MALE_SRC = Path(r"G:\Galleries\Celebrities")
 OUT_ROOT = Path(r"D:\miniville")

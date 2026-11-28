@@ -28,7 +28,7 @@ were re-cropped from an exemplar whose own detected sex matches the identity's.
 Two adult-gallery leaks were found and fixed on the way:
 
 - 78 casts came from `G:\Galleries\People` (the second adult gallery, 7k dirs) —
-  the first purge only knew `G:\Gallery`; `purge_bad_casts.py` now unions both.
+  the first purge only knew `G:\Galleries\Performers`; `purge_bad_casts.py` now unions both.
 - 121 source folders were emptied into `.assets/.head` by the head pipeline;
   their db rows survived and the pool offered them, producing 56 residents
   with an `avatar_path` pointing at nothing. `pool()` now requires the source
@@ -89,7 +89,7 @@ crops fail to read and simply do not vote).
 
 `scripts/build_avatar_gallery.py` (miniville venv; stdlib + pillow):
 
-- **Both sexes now draw from `G:\Galleries\Celebrities`.** `G:\Gallery` is an
+- **Both sexes now draw from `G:\Galleries\Celebrities`.** `G:\Galleries\Performers` is an
   adult gallery and is banned as a casting source — its 364 casts were
   stripped by `scripts/purge_bad_casts.py` (Fri, 02 Oct 2026).
 - Identity sex comes from the verified map (`D:\miniville\celebrity_gender.json`)
@@ -169,7 +169,7 @@ this way). Identity-level sex vote: 251/254 correct against the TMDB labels.
 **The remaining 125 need people who are not in the gallery yet.** Every folder
 with >=6 eligible images has now been embedded, so there is nothing left to
 extract from the current photo set — the pool only grows by downloading new
-identities (`Import-IMDbStarMeter.ps1`). `G:\Gallery` (931 identities) is
+identities (`Import-IMDbStarMeter.ps1`). `G:\Galleries\Performers` (931 identities) is
 an adult gallery and is permanently banned as a casting source.
 
 ## Identity sex: how it is decided
