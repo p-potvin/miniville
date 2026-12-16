@@ -1,5 +1,7 @@
 # Miniville — project state (read this first every session)
 
+Owner: agents
+
 This file is the memory between sessions. Chat history is NOT carried over —
 everything worth knowing lives here, in `README.md`, and in `docs/`.
 Update it at the end of every session (status, decisions, roadmap, operator asks).
