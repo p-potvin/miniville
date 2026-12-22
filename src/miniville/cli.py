@@ -1456,6 +1456,25 @@ def cmd_birding(args) -> int:
     return 0
 
 
+def cmd_quilt(args) -> int:
+    from . import quilt
+    conn = dbmod.connect(args.db)
+    summ = quilt.quilt_summary(conn)
+    print(
+        f"Community Quilt Bee: {summ['total_bees']} quilts · "
+        f"{summ['total_stitchers']} stitchers · "
+        f"${summ['total_fabric_kitty_cents']/100:,.2f} fabric kitty"
+    )
+    rows = quilt.list_bees(conn, limit=args.limit)
+    if not rows:
+        print("no quilt bees held yet")
+        return 0
+    print(f"\n{'day':>5} {'pattern':<22} {'occasion':<15} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['pattern'][:21]:<22} {r['occasion']:<15} {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1835,6 +1854,9 @@ def main(argv=None) -> int:
     pbrd = sub.add_parser("birding", help="Show Audubon Birding Circle & Migration Almanac walks")
     pbrd.add_argument("--limit", type=int, default=20)
     pbrd.set_defaults(fn=cmd_birding)
+    pqlt = sub.add_parser("quilt", help="Show Community Quilt Bee & Heirloom Patchwork Guild events")
+    pqlt.add_argument("--limit", type=int, default=20)
+    pqlt.set_defaults(fn=cmd_quilt)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

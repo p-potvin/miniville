@@ -1072,6 +1072,22 @@ CREATE TABLE IF NOT EXISTS birding_walks (
 );
 CREATE INDEX IF NOT EXISTS idx_birding_walks_day ON birding_walks(day DESC);
 
+CREATE TABLE IF NOT EXISTS quilt_bees (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    day                 INTEGER NOT NULL,
+    year                INTEGER NOT NULL,
+    season              TEXT NOT NULL,
+    pattern             TEXT NOT NULL,
+    occasion            TEXT NOT NULL,
+    host_agent_id       INTEGER REFERENCES agents(id),
+    recipient_agent_id  INTEGER REFERENCES agents(id),
+    place_id            INTEGER REFERENCES places(id),
+    stitchers_count     INTEGER NOT NULL DEFAULT 0,
+    fabric_kitty_cents  INTEGER NOT NULL DEFAULT 0,
+    summary             TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_quilt_bees_day ON quilt_bees(day DESC);
+
 """
 
 

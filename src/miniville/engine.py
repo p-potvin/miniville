@@ -62,6 +62,7 @@ from . import (
     postcards,
     potlucks,
     press,
+    quilt,
     real_estate,
     regional,
     relief,
@@ -172,6 +173,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["postcards"] = postcards.daily_postcards(conn, day_of(tick), seed)
     stats["ceramics"] = ceramics.daily_ceramics(conn, day_of(tick), seed)
     stats["birding"] = birding.daily_birding(conn, day_of(tick), seed)
+    stats["quilt"] = quilt.daily_quilt(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)
