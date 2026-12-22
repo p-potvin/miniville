@@ -632,6 +632,42 @@ def _safe_latest_relief(conn: sqlite3.Connection) -> dict[str, Any] | None:
         return None
 
 
+def _safe_latest_tabletop(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import tabletop
+        rows = tabletop.list_matches(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_marina(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import marina
+        rows = marina.list_events(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_botany(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import botany
+        rows = botany.list_events(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_postcard(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import postcards
+        rows = postcards.list_postcards(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -932,6 +968,22 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
             })
     except Exception:
         pass
+
+    for badge, fn, agent_key, place_key in (
+        ("♟️ Tabletop", _safe_latest_tabletop, "winner_id", "place_id"),
+        ("⛵ Marina", _safe_latest_marina, "winner_agent_id", "place_id"),
+        ("🌿 Apiary", _safe_latest_botany, "keeper_agent_id", "place_id"),
+        ("📷 Postcard", _safe_latest_postcard, "photographer_agent_id", "place_id"),
+    ):
+        row = fn(conn)
+        if row and int(row.get("day", -999)) >= cur_day - 14:
+            items.insert(0, {
+                "badge": badge,
+                "text": row.get("summary", ""),
+                "agent_id": row.get(agent_key),
+                "place_id": row.get(place_key),
+                "time": f"Day {int(row['day']) + 1}",
+            })
 
     return items[:12]
 
@@ -1377,6 +1429,10 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "cuisine": _safe_top_recipe(conn),
         "music": _safe_latest_music(conn),
         "relief": _safe_latest_relief(conn),
+        "tabletop": _safe_latest_tabletop(conn),
+        "marina": _safe_latest_marina(conn),
+        "botany": _safe_latest_botany(conn),
+        "postcards": _safe_latest_postcard(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {

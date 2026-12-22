@@ -72,7 +72,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "SELECT COUNT(*) n FROM agents WHERE alive=1").fetchone()["n"]
             day = day_of(tick)
             holiday = holiday_for(c, day)
-            from .. import awards, chapters, courts, cuisine, expansion, festivals, market, museum, music, observatory, potlucks, real_estate, regional, relief, transit, utilities, weather
+            from .. import awards, botany, chapters, courts, cuisine, expansion, festivals, marina, market, museum, music, observatory, postcards, potlucks, real_estate, regional, relief, tabletop, transit, utilities, weather
             ms = museum.museum_summary(c)
             ts = transit.transit_summary(c, days=1)
             aws = awards.list_awards(c, limit=4)
@@ -87,6 +87,10 @@ def create_app(db_path: str | None = None) -> FastAPI:
             rc = cuisine.list_recipes(c, limit=1)
             mu = music.list_performances(c, limit=1)
             rl = relief.list_drives(c, limit=1)
+            tb = tabletop.list_matches(c, limit=1)
+            mr = marina.list_events(c, limit=1)
+            bt = botany.list_events(c, limit=1)
+            pc = postcards.list_postcards(c, limit=1)
             return {"tick": tick, "day": day + 1, "date": fmt_date(day),
                     "season": season_of(day),
                     "weather": weather.today(c, day),
@@ -117,6 +121,10 @@ def create_app(db_path: str | None = None) -> FastAPI:
                     "cuisine": rc[0] if rc else None,
                     "music": mu[0] if mu else None,
                     "relief": rl[0] if rl else None,
+                    "tabletop": tb[0] if tb else None,
+                    "marina": mr[0] if mr else None,
+                    "botany": bt[0] if bt else None,
+                    "postcards": pc[0] if pc else None,
                     "holiday": holiday.name if holiday else None,
                     "time": fmt_tick(tick), "population": pop, "moods": moods}
         finally:
