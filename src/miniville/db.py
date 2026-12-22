@@ -1055,6 +1055,23 @@ CREATE TABLE IF NOT EXISTS kiln_firings (
 );
 CREATE INDEX IF NOT EXISTS idx_kiln_firings_day ON kiln_firings(day DESC);
 
+CREATE TABLE IF NOT EXISTS birding_walks (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    species_spotted   TEXT NOT NULL,
+    is_rare           INTEGER NOT NULL DEFAULT 0,
+    total_count       INTEGER NOT NULL DEFAULT 0,
+    weather_condition TEXT NOT NULL,
+    mode              TEXT NOT NULL,
+    guide_agent_id    INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    tips_cents        INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_birding_walks_day ON birding_walks(day DESC);
+
 """
 
 

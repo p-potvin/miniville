@@ -1435,6 +1435,27 @@ def cmd_ceramics(args) -> int:
     return 0
 
 
+def cmd_birding(args) -> int:
+    from . import birding
+    conn = dbmod.connect(args.db)
+    summ = birding.birding_summary(conn)
+    print(
+        f"Audubon Birding Circle: {summ['total_walks']} walks · "
+        f"{summ['rare_sightings']} rare sightings · "
+        f"{summ['total_species_logged']} species logged · "
+        f"${summ['total_tips_cents']/100:,.2f} guide tips"
+    )
+    rows = birding.list_walks(conn, limit=args.limit)
+    if not rows:
+        print("no birding walks yet")
+        return 0
+    print(f"\n{'day':>5} {'mode':<12} {'rare':<5} summary")
+    for r in rows:
+        flag = "YES" if r["is_rare"] else "-"
+        print(f"{r['day'] + 1:>5} {r['mode']:<12} {flag:<5} {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1811,6 +1832,9 @@ def main(argv=None) -> int:
     pcer = sub.add_parser("ceramics", help="Show Pottery Kiln & Town Ceramics Studio firings")
     pcer.add_argument("--limit", type=int, default=20)
     pcer.set_defaults(fn=cmd_ceramics)
+    pbrd = sub.add_parser("birding", help="Show Audubon Birding Circle & Migration Almanac walks")
+    pbrd.add_argument("--limit", type=int, default=20)
+    pbrd.set_defaults(fn=cmd_birding)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
