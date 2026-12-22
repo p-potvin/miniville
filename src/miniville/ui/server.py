@@ -1300,6 +1300,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/kite-club")
+    def kite_club_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import kite_club
+            summ = kite_club.kite_club_summary(c)
+            if limit != 20:
+                summ["meets"] = kite_club.list_meets(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/community-life")
     def community_life_view():
         c = conn()

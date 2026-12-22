@@ -1223,6 +1223,22 @@ CREATE TABLE IF NOT EXISTS seed_swaps (
 );
 CREATE INDEX IF NOT EXISTS idx_seed_swaps_day ON seed_swaps(day DESC);
 
+CREATE TABLE IF NOT EXISTS kite_meets (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    kite_style        TEXT NOT NULL,
+    mode              TEXT NOT NULL,
+    weather_condition TEXT NOT NULL,
+    maker_agent_id    INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    flyer_count       INTEGER NOT NULL DEFAULT 0,
+    revenue_cents     INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_kite_meets_day ON kite_meets(day DESC);
+
 """
 
 

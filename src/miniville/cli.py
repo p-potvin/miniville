@@ -1619,6 +1619,16 @@ def cmd_seed_library(args) -> int:
     return 0
 
 
+def cmd_kite_club(args) -> int:
+    from . import kite_club
+    conn = dbmod.connect(args.db)
+    summ = kite_club.kite_club_summary(conn)
+    print(f"Meadow Kite Flyers: {summ['total_meets']} meets ({summ['outdoor_count']} outdoor) · {summ['total_flyers']} flyers · ${summ['total_revenue_cents']/100:,.2f}")
+    for r in kite_club.list_meets(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2035,6 +2045,10 @@ def main(argv=None) -> int:
     pseed = sub.add_parser("seed-library", help="Show Heirloom Seed Library & Garden Swaps")
     pseed.add_argument("--limit", type=int, default=15)
     pseed.set_defaults(fn=cmd_seed_library)
+
+    pkite = sub.add_parser("kite-club", help="Show Meadow Kite Flyers & Wind Festival meets")
+    pkite.add_argument("--limit", type=int, default=15)
+    pkite.set_defaults(fn=cmd_kite_club)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
