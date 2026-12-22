@@ -1209,6 +1209,20 @@ CREATE TABLE IF NOT EXISTS skate_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_skate_sessions_day ON skate_sessions(day DESC);
 
+CREATE TABLE IF NOT EXISTS seed_swaps (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    day              INTEGER NOT NULL,
+    year             INTEGER NOT NULL,
+    season           TEXT NOT NULL,
+    collection_name  TEXT NOT NULL,
+    curator_agent_id INTEGER REFERENCES agents(id),
+    place_id         INTEGER REFERENCES places(id),
+    packets_shared   INTEGER NOT NULL DEFAULT 0,
+    fees_cents       INTEGER NOT NULL DEFAULT 0,
+    summary          TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_seed_swaps_day ON seed_swaps(day DESC);
+
 """
 
 

@@ -1282,6 +1282,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/seed-library")
+    def seed_library_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import seed_library
+            summ = seed_library.seed_library_summary(c)
+            if limit != 20:
+                summ["swaps"] = seed_library.list_swaps(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/community-life")
     def community_life_view():
         c = conn()

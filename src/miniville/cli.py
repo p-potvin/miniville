@@ -1605,6 +1605,16 @@ def cmd_ice_rink(args) -> int:
     return 0
 
 
+def cmd_seed_library(args) -> int:
+    from . import seed_library
+    conn = dbmod.connect(args.db)
+    summ = seed_library.seed_library_summary(conn)
+    print(f"Heirloom Seed Library: {summ['total_swaps']} swaps · {summ['total_packets_shared']} packets · ${summ['total_fees_cents']/100:,.2f} fees")
+    for r in seed_library.list_swaps(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2017,6 +2027,10 @@ def main(argv=None) -> int:
     prink = sub.add_parser("ice-rink", help="Show Seasonal Pond Skate & Roller Social nights")
     prink.add_argument("--limit", type=int, default=15)
     prink.set_defaults(fn=cmd_ice_rink)
+
+    pseed = sub.add_parser("seed-library", help="Show Heirloom Seed Library & Garden Swaps")
+    pseed.add_argument("--limit", type=int, default=15)
+    pseed.set_defaults(fn=cmd_seed_library)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
