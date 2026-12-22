@@ -14,13 +14,16 @@ from miniville import (
     db as dbmod,
     fermentation,
     ice_rink,
+    kite_club,
     lanterns,
     marina,
     postcards,
     quilt,
     repair_cafe,
     seed_library,
+    stargazing,
     tabletop,
+    vinyl_swap,
     world,
 )
 from miniville.ui.server import create_app
@@ -87,6 +90,9 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         bookbindery.daily_bookbindery(conn, day, "integ", force=True)
         ice_rink.daily_ice_rink(conn, day, "integ", force=True)
         seed_library.daily_seed_library(conn, day, "integ", force=True)
+        kite_club.daily_kite_club(conn, day, "integ", force=True)
+        vinyl_swap.daily_vinyl_swap(conn, day, "integ", force=True)
+        stargazing.daily_stargazing(conn, day, "integ", force=True)
         assert _total_money(conn) == before, f"money conservation violated on day {day}"
 
     conn.commit()
@@ -110,6 +116,9 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         "/api/bookbindery",
         "/api/ice-rink",
         "/api/seed-library",
+        "/api/kite-club",
+        "/api/vinyl-swap",
+        "/api/stargazing",
     ):
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} returned {resp.status_code}"
@@ -134,9 +143,12 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         "bookbindery",
         "ice_rink",
         "seed_library",
+        "kite_club",
+        "vinyl_swap",
+        "stargazing",
     ):
         assert key in payload, f"missing TV snapshot key: {key}"
 
     cl_resp = client.get("/api/community-life")
     assert cl_resp.status_code == 200
-    assert len(cl_resp.json()) == 16
+    assert len(cl_resp.json()) == 19

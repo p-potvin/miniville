@@ -776,6 +776,33 @@ def _safe_latest_seed_library(conn: sqlite3.Connection) -> dict[str, Any] | None
         return None
 
 
+def _safe_latest_kite_club(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import kite_club
+        rows = kite_club.list_meets(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_vinyl_swap(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import vinyl_swap
+        rows = vinyl_swap.list_swaps(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_stargazing(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import stargazing
+        rows = stargazing.list_nights(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -1094,6 +1121,9 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
         ("📚 Bookbindery", _safe_latest_bookbindery, "binder_agent_id", "place_id"),
         ("⛸️ Ice Rink", _safe_latest_ice_rink, "host_agent_id", "place_id"),
         ("🌱 Seed Library", _safe_latest_seed_library, "curator_agent_id", "place_id"),
+        ("🪁 Kite Club", _safe_latest_kite_club, "maker_agent_id", "place_id"),
+        ("💿 Vinyl Swap", _safe_latest_vinyl_swap, "seller_agent_id", "place_id"),
+        ("🔭 Stargazing", _safe_latest_stargazing, "guide_agent_id", "place_id"),
     ):
         row = fn(conn)
         if row and int(row.get("day", -999)) >= cur_day - 14:
@@ -1565,6 +1595,9 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "bookbindery": _safe_latest_bookbindery(conn),
         "ice_rink": _safe_latest_ice_rink(conn),
         "seed_library": _safe_latest_seed_library(conn),
+        "kite_club": _safe_latest_kite_club(conn),
+        "vinyl_swap": _safe_latest_vinyl_swap(conn),
+        "stargazing": _safe_latest_stargazing(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {
