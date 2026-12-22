@@ -960,6 +960,32 @@ CREATE TABLE IF NOT EXISTS relief_drives (
 );
 CREATE INDEX IF NOT EXISTS idx_relief_day ON relief_drives(day);
 
+CREATE TABLE IF NOT EXISTS tabletop_ratings (
+    agent_id INTEGER PRIMARY KEY REFERENCES agents(id),
+    elo      INTEGER NOT NULL DEFAULT 1200,
+    wins     INTEGER NOT NULL DEFAULT 0,
+    losses   INTEGER NOT NULL DEFAULT 0,
+    draws    INTEGER NOT NULL DEFAULT 0,
+    last_day INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS tabletop_matches (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    day         INTEGER NOT NULL,
+    year        INTEGER NOT NULL,
+    season      TEXT NOT NULL,
+    game_kind   TEXT NOT NULL,
+    player_a_id INTEGER NOT NULL REFERENCES agents(id),
+    player_b_id INTEGER NOT NULL REFERENCES agents(id),
+    winner_id   INTEGER REFERENCES agents(id),
+    is_draw     INTEGER NOT NULL DEFAULT 0,
+    place_id    INTEGER REFERENCES places(id),
+    prize_cents INTEGER NOT NULL DEFAULT 0,
+    stakes_kind TEXT NOT NULL DEFAULT 'friendly',
+    summary     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_tabletop_matches_day ON tabletop_matches(day DESC);
+
 """
 
 

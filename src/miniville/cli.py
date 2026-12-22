@@ -1331,6 +1331,29 @@ def cmd_relief(args) -> int:
     return 0
 
 
+def cmd_tabletop(args) -> int:
+    from . import tabletop
+    conn = dbmod.connect(args.db)
+    summ = tabletop.tabletop_summary(conn)
+    print(
+        f"Town Tabletop League: {summ['total_matches']} matches · "
+        f"{summ['total_players']} rated · {summ['tournaments']} tournaments · "
+        f"${summ['total_prize_cents']/100:,.2f} prizes"
+    )
+    if summ["leaderboard"]:
+        print("\nTop Elo:")
+        for row in summ["leaderboard"][:5]:
+            print(f"  {row['agent_name']:<24} {row['elo']:>4} ({row['wins']}W-{row['losses']}L-{row['draws']}D)")
+    rows = tabletop.list_matches(conn, limit=args.limit)
+    if not rows:
+        print("no tabletop matches played yet")
+        return 0
+    print(f"\n{'day':>5} {'game':<12} {'stakes':<15} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['game_kind']:<12} {r['stakes_kind']:<15} {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1692,6 +1715,9 @@ def main(argv=None) -> int:
     prel = sub.add_parser("relief", help="Show Community Chest & Mutual Weather Relief drives")
     prel.add_argument("--limit", type=int, default=20)
     prel.set_defaults(fn=cmd_relief)
+    ptab = sub.add_parser("tabletop", help="Show Town Chess & Tabletop League standings and matches")
+    ptab.add_argument("--limit", type=int, default=20)
+    ptab.set_defaults(fn=cmd_tabletop)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

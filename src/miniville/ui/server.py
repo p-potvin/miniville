@@ -1076,6 +1076,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/tabletop")
+    def tabletop_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import tabletop
+            summ = tabletop.tabletop_summary(c)
+            if limit != 20:
+                summ["matches"] = tabletop.list_matches(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/loans")
     def loans_view(status: str = "all", limit: int = Query(50, le=200)):
         c = conn()

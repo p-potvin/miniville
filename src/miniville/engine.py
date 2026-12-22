@@ -60,6 +60,7 @@ from . import (
     real_estate,
     regional,
     relief,
+    tabletop,
     reputation,
     mortality,
     newspaper,
@@ -160,6 +161,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["cuisine"] = cuisine.daily_cuisine(conn, day_of(tick), seed)
     stats["music"] = music.daily_music(conn, day_of(tick), seed)
     stats["relief"] = relief.daily_relief(conn, day_of(tick), seed)
+    stats["tabletop"] = tabletop.daily_tabletop(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)
