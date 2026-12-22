@@ -695,6 +695,33 @@ def _safe_latest_quilt(conn: sqlite3.Connection) -> dict[str, Any] | None:
         return None
 
 
+def _safe_latest_cinema(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import cinema
+        rows = cinema.list_screenings(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_fermentation(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import fermentation
+        rows = fermentation.list_batches(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_lanterns(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import lanterns
+        rows = lanterns.list_vigils(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -1004,6 +1031,9 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
         ("🏺 Kiln", _safe_latest_ceramics, "potter_agent_id", "place_id"),
         ("🐦 Birding", _safe_latest_birding, "guide_agent_id", "place_id"),
         ("🧵 Quilt Bee", _safe_latest_quilt, "host_agent_id", "place_id"),
+        ("🎬 Cinema", _safe_latest_cinema, "host_agent_id", "place_id"),
+        ("🍏 Cellar", _safe_latest_fermentation, "maker_agent_id", "place_id"),
+        ("🏮 Lanterns", _safe_latest_lanterns, "host_agent_id", "place_id"),
     ):
         row = fn(conn)
         if row and int(row.get("day", -999)) >= cur_day - 14:
@@ -1466,6 +1496,9 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "ceramics": _safe_latest_ceramics(conn),
         "birding": _safe_latest_birding(conn),
         "quilt": _safe_latest_quilt(conn),
+        "cinema": _safe_latest_cinema(conn),
+        "fermentation": _safe_latest_fermentation(conn),
+        "lanterns": _safe_latest_lanterns(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {

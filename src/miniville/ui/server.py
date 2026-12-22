@@ -72,7 +72,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "SELECT COUNT(*) n FROM agents WHERE alive=1").fetchone()["n"]
             day = day_of(tick)
             holiday = holiday_for(c, day)
-            from .. import awards, birding, botany, ceramics, chapters, courts, cuisine, expansion, festivals, marina, market, museum, music, observatory, postcards, potlucks, quilt, real_estate, regional, relief, tabletop, transit, utilities, weather
+            from .. import awards, birding, botany, ceramics, chapters, cinema, courts, cuisine, expansion, fermentation, festivals, lanterns, marina, market, museum, music, observatory, postcards, potlucks, quilt, real_estate, regional, relief, tabletop, transit, utilities, weather
             ms = museum.museum_summary(c)
             ts = transit.transit_summary(c, days=1)
             aws = awards.list_awards(c, limit=4)
@@ -94,6 +94,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
             cr = ceramics.list_firings(c, limit=1)
             bd = birding.list_walks(c, limit=1)
             qt = quilt.list_bees(c, limit=1)
+            cn = cinema.list_screenings(c, limit=1)
+            fm = fermentation.list_batches(c, limit=1)
+            ln = lanterns.list_vigils(c, limit=1)
             return {"tick": tick, "day": day + 1, "date": fmt_date(day),
                     "season": season_of(day),
                     "weather": weather.today(c, day),
@@ -131,6 +134,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
                     "ceramics": cr[0] if cr else None,
                     "birding": bd[0] if bd else None,
                     "quilt": qt[0] if qt else None,
+                    "cinema": cn[0] if cn else None,
+                    "fermentation": fm[0] if fm else None,
+                    "lanterns": ln[0] if ln else None,
                     "holiday": holiday.name if holiday else None,
                     "time": fmt_tick(tick), "population": pop, "moods": moods}
         finally:
