@@ -722,6 +722,33 @@ def _safe_latest_lanterns(conn: sqlite3.Connection) -> dict[str, Any] | None:
         return None
 
 
+def _safe_latest_baking(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import baking
+        rows = baking.list_swaps(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_bandstand(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import bandstand
+        rows = bandstand.list_concerts(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_repair_cafe(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import repair_cafe
+        rows = repair_cafe.list_sessions(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -1034,6 +1061,9 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
         ("🎬 Cinema", _safe_latest_cinema, "host_agent_id", "place_id"),
         ("🍏 Cellar", _safe_latest_fermentation, "maker_agent_id", "place_id"),
         ("🏮 Lanterns", _safe_latest_lanterns, "host_agent_id", "place_id"),
+        ("🥖 Bakery", _safe_latest_baking, "baker_agent_id", "place_id"),
+        ("🎺 Bandstand", _safe_latest_bandstand, "leader_agent_id", "place_id"),
+        ("🔧 Repair Cafe", _safe_latest_repair_cafe, "tinkerer_agent_id", "place_id"),
     ):
         row = fn(conn)
         if row and int(row.get("day", -999)) >= cur_day - 14:
@@ -1499,6 +1529,9 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "cinema": _safe_latest_cinema(conn),
         "fermentation": _safe_latest_fermentation(conn),
         "lanterns": _safe_latest_lanterns(conn),
+        "baking": _safe_latest_baking(conn),
+        "bandstand": _safe_latest_bandstand(conn),
+        "repair_cafe": _safe_latest_repair_cafe(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {

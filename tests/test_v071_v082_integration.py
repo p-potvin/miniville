@@ -4,6 +4,8 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from miniville import (
+    baking,
+    bandstand,
     birding,
     botany,
     ceramics,
@@ -14,6 +16,7 @@ from miniville import (
     marina,
     postcards,
     quilt,
+    repair_cafe,
     tabletop,
     world,
 )
@@ -75,6 +78,9 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         cinema.daily_cinema(conn, day, "integ", force=True)
         fermentation.daily_fermentation(conn, day, "integ", force=True)
         lanterns.daily_lanterns(conn, day, "integ", force=True)
+        baking.daily_baking(conn, day, "integ", force=True)
+        bandstand.daily_bandstand(conn, day, "integ", force=True)
+        repair_cafe.daily_repair_cafe(conn, day, "integ", force=True)
         assert _total_money(conn) == before, f"money conservation violated on day {day}"
 
     conn.commit()
@@ -92,6 +98,9 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         "/api/cinema",
         "/api/fermentation",
         "/api/lanterns",
+        "/api/baking",
+        "/api/bandstand",
+        "/api/repair-cafe",
     ):
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} returned {resp.status_code}"
@@ -110,9 +119,12 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         "cinema",
         "fermentation",
         "lanterns",
+        "baking",
+        "bandstand",
+        "repair_cafe",
     ):
         assert key in payload, f"missing TV snapshot key: {key}"
 
     cl_resp = client.get("/api/community-life")
     assert cl_resp.status_code == 200
-    assert len(cl_resp.json()) == 10
+    assert len(cl_resp.json()) == 13

@@ -1534,11 +1534,11 @@ def cmd_lanterns(args) -> int:
 
 def cmd_community_life(args) -> int:
     from . import (
-        birding, botany, ceramics, cinema, fermentation,
-        lanterns, marina, postcards, quilt, tabletop,
+        baking, bandstand, birding, botany, ceramics, cinema, fermentation,
+        lanterns, marina, postcards, quilt, repair_cafe, tabletop,
     )
     conn = dbmod.connect(args.db)
-    print("Miniville Community Life Digest (v0.71-v0.82)")
+    print("Miniville Community Life Digest (v0.71-v0.90)")
     print(f"  Tabletop League : {tabletop.tabletop_summary(conn)['total_matches']} matches")
     print(f"  Marina Club     : {marina.marina_summary(conn)['completed_events']} completed / {marina.marina_summary(conn)['weather_holds']} holds")
     print(f"  Botany & Apiary : {botany.botany_summary(conn)['total_events']} events / {botany.botany_summary(conn)['total_jars_sold']} jars")
@@ -1549,6 +1549,9 @@ def cmd_community_life(args) -> int:
     print(f"  Film Society    : {cinema.cinema_summary(conn)['total_screenings']} screenings")
     print(f"  Cellar & Cider  : {fermentation.fermentation_summary(conn)['total_batches']} batches / {fermentation.fermentation_summary(conn)['total_jars_sold']} jars")
     print(f"  Lantern Vigils  : {lanterns.lanterns_summary(conn)['total_vigils']} vigils / {lanterns.lanterns_summary(conn)['total_lanterns']} lanterns")
+    print(f"  Bakery Co-op    : {baking.baking_summary(conn)['total_swaps']} swaps / {baking.baking_summary(conn)['total_loaves_sold']} loaves")
+    print(f"  Brass Bandstand : {bandstand.bandstand_summary(conn)['total_concerts']} concerts / {bandstand.bandstand_summary(conn)['total_audience']} listeners")
+    print(f"  Repair Cafe     : {repair_cafe.repair_cafe_summary(conn)['total_sessions']} nights / {repair_cafe.repair_cafe_summary(conn)['total_items_repaired']} items")
     return 0
 
 
