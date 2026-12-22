@@ -668,6 +668,33 @@ def _safe_latest_postcard(conn: sqlite3.Connection) -> dict[str, Any] | None:
         return None
 
 
+def _safe_latest_ceramics(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import ceramics
+        rows = ceramics.list_firings(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_birding(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import birding
+        rows = birding.list_walks(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_quilt(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import quilt
+        rows = quilt.list_bees(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -974,6 +1001,9 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
         ("⛵ Marina", _safe_latest_marina, "winner_agent_id", "place_id"),
         ("🌿 Apiary", _safe_latest_botany, "keeper_agent_id", "place_id"),
         ("📷 Postcard", _safe_latest_postcard, "photographer_agent_id", "place_id"),
+        ("🏺 Kiln", _safe_latest_ceramics, "potter_agent_id", "place_id"),
+        ("🐦 Birding", _safe_latest_birding, "guide_agent_id", "place_id"),
+        ("🧵 Quilt Bee", _safe_latest_quilt, "host_agent_id", "place_id"),
     ):
         row = fn(conn)
         if row and int(row.get("day", -999)) >= cur_day - 14:
@@ -1433,6 +1463,9 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "marina": _safe_latest_marina(conn),
         "botany": _safe_latest_botany(conn),
         "postcards": _safe_latest_postcard(conn),
+        "ceramics": _safe_latest_ceramics(conn),
+        "birding": _safe_latest_birding(conn),
+        "quilt": _safe_latest_quilt(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {
