@@ -49,6 +49,7 @@ from . import (
     milestones,
     neighborhood,
     jobs,
+    marina,
     market,
     memory,
     museum,
@@ -162,6 +163,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["music"] = music.daily_music(conn, day_of(tick), seed)
     stats["relief"] = relief.daily_relief(conn, day_of(tick), seed)
     stats["tabletop"] = tabletop.daily_tabletop(conn, day_of(tick), seed)
+    stats["marina"] = marina.daily_marina(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)

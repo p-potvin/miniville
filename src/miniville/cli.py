@@ -1354,6 +1354,28 @@ def cmd_tabletop(args) -> int:
     return 0
 
 
+def cmd_marina(args) -> int:
+    from . import marina
+    conn = dbmod.connect(args.db)
+    summ = marina.marina_summary(conn)
+    print(
+        f"Lakeshore Anglers' Club & Regattas: {summ['completed_events']} completed · "
+        f"{summ['weather_holds']} weather holds · ${summ['total_dock_fees_cents']/100:,.2f} fees · "
+        f"${summ['total_prize_cents']/100:,.2f} prizes"
+    )
+    if summ["biggest_catch"]:
+        bc = summ["biggest_catch"]
+        print(f"Biggest Catch: {bc['record_value']} lb {bc['record_label']} by {bc['winner_name']} (day {bc['day']+1})")
+    rows = marina.list_events(conn, limit=args.limit)
+    if not rows:
+        print("no marina events yet")
+        return 0
+    print(f"\n{'day':>5} {'kind':<17} {'status':<13} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['kind']:<17} {r['status']:<13} {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1718,6 +1740,9 @@ def main(argv=None) -> int:
     ptab = sub.add_parser("tabletop", help="Show Town Chess & Tabletop League standings and matches")
     ptab.add_argument("--limit", type=int, default=20)
     ptab.set_defaults(fn=cmd_tabletop)
+    pmar = sub.add_parser("marina", help="Show Lakeshore Anglers' Club & Sailboat Regattas")
+    pmar.add_argument("--limit", type=int, default=20)
+    pmar.set_defaults(fn=cmd_marina)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

@@ -986,6 +986,25 @@ CREATE TABLE IF NOT EXISTS tabletop_matches (
 );
 CREATE INDEX IF NOT EXISTS idx_tabletop_matches_day ON tabletop_matches(day DESC);
 
+CREATE TABLE IF NOT EXISTS marina_events (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    day                INTEGER NOT NULL,
+    year               INTEGER NOT NULL,
+    season             TEXT NOT NULL,
+    kind               TEXT NOT NULL,
+    weather_condition  TEXT NOT NULL,
+    status             TEXT NOT NULL,
+    winner_agent_id    INTEGER REFERENCES agents(id),
+    place_id           INTEGER REFERENCES places(id),
+    record_label       TEXT NOT NULL DEFAULT '',
+    record_value       REAL NOT NULL DEFAULT 0.0,
+    dock_fees_cents    INTEGER NOT NULL DEFAULT 0,
+    prize_cents        INTEGER NOT NULL DEFAULT 0,
+    participants_count INTEGER NOT NULL DEFAULT 0,
+    summary            TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_marina_events_day ON marina_events(day DESC);
+
 """
 
 
