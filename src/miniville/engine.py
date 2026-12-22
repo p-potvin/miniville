@@ -42,6 +42,7 @@ from . import (
     radio,
     sports,
     youth,
+    cinema,
     civic_projects,
     competitions,
     correspondence,
@@ -174,6 +175,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["ceramics"] = ceramics.daily_ceramics(conn, day_of(tick), seed)
     stats["birding"] = birding.daily_birding(conn, day_of(tick), seed)
     stats["quilt"] = quilt.daily_quilt(conn, day_of(tick), seed)
+    stats["cinema"] = cinema.daily_cinema(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)

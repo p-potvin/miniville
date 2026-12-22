@@ -1088,6 +1088,24 @@ CREATE TABLE IF NOT EXISTS quilt_bees (
 );
 CREATE INDEX IF NOT EXISTS idx_quilt_bees_day ON quilt_bees(day DESC);
 
+CREATE TABLE IF NOT EXISTS film_screenings (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    title             TEXT NOT NULL,
+    genre             TEXT NOT NULL,
+    release_year      INTEGER NOT NULL,
+    mode              TEXT NOT NULL,
+    weather_condition TEXT NOT NULL,
+    host_agent_id     INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    attendees_count   INTEGER NOT NULL DEFAULT 0,
+    tickets_cents     INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_film_screenings_day ON film_screenings(day DESC);
+
 """
 
 

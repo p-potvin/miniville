@@ -1174,6 +1174,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/cinema")
+    def cinema_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import cinema
+            summ = cinema.cinema_summary(c)
+            if limit != 20:
+                summ["screenings"] = cinema.list_screenings(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/loans")
     def loans_view(status: str = "all", limit: int = Query(50, le=200)):
         c = conn()

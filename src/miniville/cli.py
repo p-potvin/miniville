@@ -1475,6 +1475,25 @@ def cmd_quilt(args) -> int:
     return 0
 
 
+def cmd_cinema(args) -> int:
+    from . import cinema
+    conn = dbmod.connect(args.db)
+    summ = cinema.cinema_summary(conn)
+    print(
+        f"Classic Film Society: {summ['total_screenings']} screenings · "
+        f"{summ['outdoor_count']} outdoor · {summ['total_attendees']} viewers · "
+        f"${summ['total_tickets_cents']/100:,.2f} concessions"
+    )
+    rows = cinema.list_screenings(conn, limit=args.limit)
+    if not rows:
+        print("no screenings held yet")
+        return 0
+    print(f"\n{'day':>5} {'mode':<15} {'view':>4} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['mode']:<15} {r['attendees_count']:>4} {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1857,6 +1876,9 @@ def main(argv=None) -> int:
     pqlt = sub.add_parser("quilt", help="Show Community Quilt Bee & Heirloom Patchwork Guild events")
     pqlt.add_argument("--limit", type=int, default=20)
     pqlt.set_defaults(fn=cmd_quilt)
+    pcin = sub.add_parser("cinema", help="Show Classic Film Society & Outdoor Movie Nights")
+    pcin.add_argument("--limit", type=int, default=20)
+    pcin.set_defaults(fn=cmd_cinema)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
