@@ -72,7 +72,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "SELECT COUNT(*) n FROM agents WHERE alive=1").fetchone()["n"]
             day = day_of(tick)
             holiday = holiday_for(c, day)
-            from .. import awards, baking, bandstand, birding, botany, ceramics, chapters, cinema, courts, cuisine, expansion, fermentation, festivals, lanterns, marina, market, museum, music, observatory, postcards, potlucks, quilt, real_estate, regional, relief, repair_cafe, tabletop, transit, utilities, weather
+            from .. import awards, baking, bandstand, birding, bookbindery, botany, ceramics, chapters, cinema, courts, cuisine, expansion, fermentation, festivals, ice_rink, lanterns, marina, market, museum, music, observatory, postcards, potlucks, quilt, real_estate, regional, relief, repair_cafe, seed_library, tabletop, transit, utilities, weather
             ms = museum.museum_summary(c)
             ts = transit.transit_summary(c, days=1)
             aws = awards.list_awards(c, limit=4)
@@ -100,6 +100,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
             bk = baking.list_swaps(c, limit=1)
             bs = bandstand.list_concerts(c, limit=1)
             rc = repair_cafe.list_sessions(c, limit=1)
+            bb = bookbindery.list_editions(c, limit=1)
+            ir = ice_rink.list_sessions(c, limit=1)
+            sl = seed_library.list_swaps(c, limit=1)
             return {"tick": tick, "day": day + 1, "date": fmt_date(day),
                     "season": season_of(day),
                     "weather": weather.today(c, day),
@@ -143,6 +146,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
                     "baking": bk[0] if bk else None,
                     "bandstand": bs[0] if bs else None,
                     "repair_cafe": rc[0] if rc else None,
+                    "bookbindery": bb[0] if bb else None,
+                    "ice_rink": ir[0] if ir else None,
+                    "seed_library": sl[0] if sl else None,
                     "holiday": holiday.name if holiday else None,
                     "time": fmt_tick(tick), "population": pop, "moods": moods}
         finally:
@@ -1299,8 +1305,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
         c = conn()
         try:
             from .. import (
-                baking, bandstand, birding, botany, ceramics, cinema, fermentation,
-                lanterns, marina, postcards, quilt, repair_cafe, tabletop,
+                baking, bandstand, birding, bookbindery, botany, ceramics, cinema,
+                fermentation, ice_rink, lanterns, marina, postcards, quilt,
+                repair_cafe, seed_library, tabletop,
             )
             return {
                 "tabletop": tabletop.tabletop_summary(c),
@@ -1316,6 +1323,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "baking": baking.baking_summary(c),
                 "bandstand": bandstand.bandstand_summary(c),
                 "repair_cafe": repair_cafe.repair_cafe_summary(c),
+                "bookbindery": bookbindery.bookbindery_summary(c),
+                "ice_rink": ice_rink.ice_rink_summary(c),
+                "seed_library": seed_library.seed_library_summary(c),
             }
         finally:
             c.close()

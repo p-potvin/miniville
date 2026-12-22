@@ -7,16 +7,19 @@ from miniville import (
     baking,
     bandstand,
     birding,
+    bookbindery,
     botany,
     ceramics,
     cinema,
     db as dbmod,
     fermentation,
+    ice_rink,
     lanterns,
     marina,
     postcards,
     quilt,
     repair_cafe,
+    seed_library,
     tabletop,
     world,
 )
@@ -81,6 +84,9 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         baking.daily_baking(conn, day, "integ", force=True)
         bandstand.daily_bandstand(conn, day, "integ", force=True)
         repair_cafe.daily_repair_cafe(conn, day, "integ", force=True)
+        bookbindery.daily_bookbindery(conn, day, "integ", force=True)
+        ice_rink.daily_ice_rink(conn, day, "integ", force=True)
+        seed_library.daily_seed_library(conn, day, "integ", force=True)
         assert _total_money(conn) == before, f"money conservation violated on day {day}"
 
     conn.commit()
@@ -101,6 +107,9 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         "/api/baking",
         "/api/bandstand",
         "/api/repair-cafe",
+        "/api/bookbindery",
+        "/api/ice-rink",
+        "/api/seed-library",
     ):
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} returned {resp.status_code}"
@@ -122,9 +131,12 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         "baking",
         "bandstand",
         "repair_cafe",
+        "bookbindery",
+        "ice_rink",
+        "seed_library",
     ):
         assert key in payload, f"missing TV snapshot key: {key}"
 
     cl_resp = client.get("/api/community-life")
     assert cl_resp.status_code == 200
-    assert len(cl_resp.json()) == 13
+    assert len(cl_resp.json()) == 16

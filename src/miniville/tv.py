@@ -749,6 +749,33 @@ def _safe_latest_repair_cafe(conn: sqlite3.Connection) -> dict[str, Any] | None:
         return None
 
 
+def _safe_latest_bookbindery(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import bookbindery
+        rows = bookbindery.list_editions(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_ice_rink(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import ice_rink
+        rows = ice_rink.list_sessions(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_seed_library(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import seed_library
+        rows = seed_library.list_swaps(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -1064,6 +1091,9 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
         ("🥖 Bakery", _safe_latest_baking, "baker_agent_id", "place_id"),
         ("🎺 Bandstand", _safe_latest_bandstand, "leader_agent_id", "place_id"),
         ("🔧 Repair Cafe", _safe_latest_repair_cafe, "tinkerer_agent_id", "place_id"),
+        ("📚 Bookbindery", _safe_latest_bookbindery, "binder_agent_id", "place_id"),
+        ("⛸️ Ice Rink", _safe_latest_ice_rink, "host_agent_id", "place_id"),
+        ("🌱 Seed Library", _safe_latest_seed_library, "curator_agent_id", "place_id"),
     ):
         row = fn(conn)
         if row and int(row.get("day", -999)) >= cur_day - 14:
@@ -1532,6 +1562,9 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "baking": _safe_latest_baking(conn),
         "bandstand": _safe_latest_bandstand(conn),
         "repair_cafe": _safe_latest_repair_cafe(conn),
+        "bookbindery": _safe_latest_bookbindery(conn),
+        "ice_rink": _safe_latest_ice_rink(conn),
+        "seed_library": _safe_latest_seed_library(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {

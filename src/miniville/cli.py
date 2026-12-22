@@ -1534,11 +1534,12 @@ def cmd_lanterns(args) -> int:
 
 def cmd_community_life(args) -> int:
     from . import (
-        baking, bandstand, birding, botany, ceramics, cinema, fermentation,
-        lanterns, marina, postcards, quilt, repair_cafe, tabletop,
+        baking, bandstand, birding, bookbindery, botany, ceramics, cinema,
+        fermentation, ice_rink, lanterns, marina, postcards, quilt,
+        repair_cafe, seed_library, tabletop,
     )
     conn = dbmod.connect(args.db)
-    print("Miniville Community Life Digest (v0.71-v0.90)")
+    print("Miniville Community Life Digest (v0.71-v0.94)")
     print(f"  Tabletop League : {tabletop.tabletop_summary(conn)['total_matches']} matches")
     print(f"  Marina Club     : {marina.marina_summary(conn)['completed_events']} completed / {marina.marina_summary(conn)['weather_holds']} holds")
     print(f"  Botany & Apiary : {botany.botany_summary(conn)['total_events']} events / {botany.botany_summary(conn)['total_jars_sold']} jars")
@@ -1552,6 +1553,9 @@ def cmd_community_life(args) -> int:
     print(f"  Bakery Co-op    : {baking.baking_summary(conn)['total_swaps']} swaps / {baking.baking_summary(conn)['total_loaves_sold']} loaves")
     print(f"  Brass Bandstand : {bandstand.bandstand_summary(conn)['total_concerts']} concerts / {bandstand.bandstand_summary(conn)['total_audience']} listeners")
     print(f"  Repair Cafe     : {repair_cafe.repair_cafe_summary(conn)['total_sessions']} nights / {repair_cafe.repair_cafe_summary(conn)['total_items_repaired']} items")
+    print(f"  Bookbindery     : {bookbindery.bookbindery_summary(conn)['total_editions']} editions / {bookbindery.bookbindery_summary(conn)['total_copies_sold']} copies")
+    print(f"  Ice Rink        : {ice_rink.ice_rink_summary(conn)['total_sessions']} nights / {ice_rink.ice_rink_summary(conn)['pond_ice_count']} pond ice")
+    print(f"  Seed Library    : {seed_library.seed_library_summary(conn)['total_swaps']} swaps / {seed_library.seed_library_summary(conn)['total_packets_shared']} packets")
     return 0
 
 
