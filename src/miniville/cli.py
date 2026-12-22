@@ -1376,6 +1376,26 @@ def cmd_marina(args) -> int:
     return 0
 
 
+def cmd_botany(args) -> int:
+    from . import botany
+    conn = dbmod.connect(args.db)
+    summ = botany.botany_summary(conn)
+    print(
+        f"Botanical Conservatory & Apiary: {summ['total_events']} events · "
+        f"{summ['total_jars_sold']} jars/bundles sold · "
+        f"${summ['total_revenue_cents']/100:,.2f} revenue · "
+        f"avg hive health {summ['avg_hive_health']}%"
+    )
+    rows = botany.list_events(conn, limit=args.limit)
+    if not rows:
+        print("no conservatory or apiary events yet")
+        return 0
+    print(f"\n{'day':>5} {'kind':<17} {'sold':>5} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['event_kind']:<17} {r['jars_sold']:>5} {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1743,6 +1763,9 @@ def main(argv=None) -> int:
     pmar = sub.add_parser("marina", help="Show Lakeshore Anglers' Club & Sailboat Regattas")
     pmar.add_argument("--limit", type=int, default=20)
     pmar.set_defaults(fn=cmd_marina)
+    pbot = sub.add_parser("botany", help="Show Botanical Conservatory & Town Apiary events")
+    pbot.add_argument("--limit", type=int, default=20)
+    pbot.set_defaults(fn=cmd_botany)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

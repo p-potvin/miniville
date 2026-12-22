@@ -1100,6 +1100,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/botany")
+    def botany_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import botany
+            summ = botany.botany_summary(c)
+            if limit != 20:
+                summ["events"] = botany.list_events(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/loans")
     def loans_view(status: str = "all", limit: int = Query(50, le=200)):
         c = conn()

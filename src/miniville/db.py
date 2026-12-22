@@ -1005,6 +1005,23 @@ CREATE TABLE IF NOT EXISTS marina_events (
 );
 CREATE INDEX IF NOT EXISTS idx_marina_events_day ON marina_events(day DESC);
 
+CREATE TABLE IF NOT EXISTS botany_events (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    event_kind        TEXT NOT NULL,
+    crop_or_bloom     TEXT NOT NULL,
+    weather_condition TEXT NOT NULL,
+    keeper_agent_id   INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    jars_sold         INTEGER NOT NULL DEFAULT 0,
+    revenue_cents     INTEGER NOT NULL DEFAULT 0,
+    hive_health       INTEGER NOT NULL DEFAULT 85,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_botany_events_day ON botany_events(day DESC);
+
 """
 
 
