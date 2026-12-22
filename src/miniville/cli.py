@@ -1562,6 +1562,16 @@ def cmd_baking(args) -> int:
     return 0
 
 
+def cmd_bandstand(args) -> int:
+    from . import bandstand
+    conn = dbmod.connect(args.db)
+    summ = bandstand.bandstand_summary(conn)
+    print(f"Brass Bandstand: {summ['total_concerts']} concerts ({summ['outdoor_count']} outdoor) · {summ['total_audience']} listeners · ${summ['total_tips_cents']/100:,.2f} tips")
+    for r in bandstand.list_concerts(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1958,6 +1968,10 @@ def main(argv=None) -> int:
     pbak = sub.add_parser("baking", help="Show Sourdough Bakery Co-op bread exchanges")
     pbak.add_argument("--limit", type=int, default=20)
     pbak.set_defaults(fn=cmd_baking)
+
+    pban = sub.add_parser("bandstand", help="Show Brass Bandstand & gazebo concerts")
+    pban.add_argument("--limit", type=int, default=15)
+    pban.set_defaults(fn=cmd_bandstand)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

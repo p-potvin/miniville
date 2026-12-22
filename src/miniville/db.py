@@ -1149,6 +1149,22 @@ CREATE TABLE IF NOT EXISTS bakery_swaps (
 );
 CREATE INDEX IF NOT EXISTS idx_bakery_swaps_day ON bakery_swaps(day DESC);
 
+CREATE TABLE IF NOT EXISTS bandstand_concerts (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    day                INTEGER NOT NULL,
+    year               INTEGER NOT NULL,
+    season             TEXT NOT NULL,
+    ensemble           TEXT NOT NULL,
+    mode               TEXT NOT NULL,
+    weather_condition  TEXT NOT NULL,
+    leader_agent_id    INTEGER REFERENCES agents(id),
+    place_id           INTEGER REFERENCES places(id),
+    audience_count     INTEGER NOT NULL DEFAULT 0,
+    tips_cents         INTEGER NOT NULL DEFAULT 0,
+    summary            TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_bandstand_concerts_day ON bandstand_concerts(day DESC);
+
 """
 
 
