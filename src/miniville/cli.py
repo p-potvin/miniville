@@ -1629,6 +1629,16 @@ def cmd_kite_club(args) -> int:
     return 0
 
 
+def cmd_vinyl_swap(args) -> int:
+    from . import vinyl_swap
+    conn = dbmod.connect(args.db)
+    summ = vinyl_swap.vinyl_swap_summary(conn)
+    print(f"Vinyl Record Swap: {summ['total_swaps']} swaps · {summ['total_records_sold']} LPs · ${summ['total_revenue_cents']/100:,.2f}")
+    for r in vinyl_swap.list_swaps(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2049,6 +2059,10 @@ def main(argv=None) -> int:
     pkite = sub.add_parser("kite-club", help="Show Meadow Kite Flyers & Wind Festival meets")
     pkite.add_argument("--limit", type=int, default=15)
     pkite.set_defaults(fn=cmd_kite_club)
+
+    pvin = sub.add_parser("vinyl-swap", help="Show Vinyl Record Swap & Listening Lounge nights")
+    pvin.add_argument("--limit", type=int, default=15)
+    pvin.set_defaults(fn=cmd_vinyl_swap)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

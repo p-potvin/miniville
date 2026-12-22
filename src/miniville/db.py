@@ -1239,6 +1239,20 @@ CREATE TABLE IF NOT EXISTS kite_meets (
 );
 CREATE INDEX IF NOT EXISTS idx_kite_meets_day ON kite_meets(day DESC);
 
+CREATE TABLE IF NOT EXISTS vinyl_swaps (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    year            INTEGER NOT NULL,
+    season          TEXT NOT NULL,
+    genre           TEXT NOT NULL,
+    seller_agent_id INTEGER REFERENCES agents(id),
+    place_id        INTEGER REFERENCES places(id),
+    records_sold    INTEGER NOT NULL DEFAULT 0,
+    revenue_cents   INTEGER NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_vinyl_swaps_day ON vinyl_swaps(day DESC);
+
 """
 
 

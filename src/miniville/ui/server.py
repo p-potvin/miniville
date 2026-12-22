@@ -1312,6 +1312,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/vinyl-swap")
+    def vinyl_swap_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import vinyl_swap
+            summ = vinyl_swap.vinyl_swap_summary(c)
+            if limit != 20:
+                summ["swaps"] = vinyl_swap.list_swaps(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/community-life")
     def community_life_view():
         c = conn()
