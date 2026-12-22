@@ -1639,6 +1639,16 @@ def cmd_vinyl_swap(args) -> int:
     return 0
 
 
+def cmd_stargazing(args) -> int:
+    from . import stargazing
+    conn = dbmod.connect(args.db)
+    summ = stargazing.stargazing_summary(conn)
+    print(f"Rooftop Stargazing: {summ['total_nights']} nights ({summ['telescope_count']} telescope) · {summ['total_viewers']} viewers · ${summ['total_tips_cents']/100:,.2f} tips")
+    for r in stargazing.list_nights(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2063,6 +2073,10 @@ def main(argv=None) -> int:
     pvin = sub.add_parser("vinyl-swap", help="Show Vinyl Record Swap & Listening Lounge nights")
     pvin.add_argument("--limit", type=int, default=15)
     pvin.set_defaults(fn=cmd_vinyl_swap)
+
+    psg = sub.add_parser("stargazing", help="Show Rooftop Stargazing & Comet Watch nights")
+    psg.add_argument("--limit", type=int, default=15)
+    psg.set_defaults(fn=cmd_stargazing)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

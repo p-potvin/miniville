@@ -1253,6 +1253,22 @@ CREATE TABLE IF NOT EXISTS vinyl_swaps (
 );
 CREATE INDEX IF NOT EXISTS idx_vinyl_swaps_day ON vinyl_swaps(day DESC);
 
+CREATE TABLE IF NOT EXISTS stargazing_nights (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    sky_target        TEXT NOT NULL,
+    mode              TEXT NOT NULL,
+    weather_condition TEXT NOT NULL,
+    guide_agent_id    INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    viewer_count      INTEGER NOT NULL DEFAULT 0,
+    tips_cents        INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_stargazing_nights_day ON stargazing_nights(day DESC);
+
 """
 
 

@@ -1324,6 +1324,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/stargazing")
+    def stargazing_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import stargazing
+            summ = stargazing.stargazing_summary(c)
+            if limit != 20:
+                summ["nights"] = stargazing.list_nights(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/community-life")
     def community_life_view():
         c = conn()
