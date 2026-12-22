@@ -1572,6 +1572,16 @@ def cmd_bandstand(args) -> int:
     return 0
 
 
+def cmd_repair_cafe(args) -> int:
+    from . import repair_cafe
+    conn = dbmod.connect(args.db)
+    summ = repair_cafe.repair_cafe_summary(conn)
+    print(f"Fix-It Repair Cafe: {summ['total_sessions']} nights · {summ['total_items_repaired']} items mended · ${summ['total_parts_fee_cents']/100:,.2f} parts")
+    for r in repair_cafe.list_sessions(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1972,6 +1982,10 @@ def main(argv=None) -> int:
     pban = sub.add_parser("bandstand", help="Show Brass Bandstand & gazebo concerts")
     pban.add_argument("--limit", type=int, default=15)
     pban.set_defaults(fn=cmd_bandstand)
+
+    prep = sub.add_parser("repair-cafe", help="Show Fix-It Repair Cafe & tool-mending nights")
+    prep.add_argument("--limit", type=int, default=15)
+    prep.set_defaults(fn=cmd_repair_cafe)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

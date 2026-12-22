@@ -1240,6 +1240,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/repair-cafe")
+    def repair_cafe_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import repair_cafe
+            summ = repair_cafe.repair_cafe_summary(c)
+            if limit != 20:
+                summ["sessions"] = repair_cafe.list_sessions(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/community-life")
     def community_life_view():
         c = conn()

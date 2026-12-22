@@ -1165,6 +1165,20 @@ CREATE TABLE IF NOT EXISTS bandstand_concerts (
 );
 CREATE INDEX IF NOT EXISTS idx_bandstand_concerts_day ON bandstand_concerts(day DESC);
 
+CREATE TABLE IF NOT EXISTS repair_sessions (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    featured_item     TEXT NOT NULL,
+    tinkerer_agent_id INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    items_repaired    INTEGER NOT NULL DEFAULT 0,
+    parts_fee_cents   INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_repair_sessions_day ON repair_sessions(day DESC);
+
 """
 
 
