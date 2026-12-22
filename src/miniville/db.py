@@ -1179,6 +1179,20 @@ CREATE TABLE IF NOT EXISTS repair_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_repair_sessions_day ON repair_sessions(day DESC);
 
+CREATE TABLE IF NOT EXISTS bookbindery_editions (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    year            INTEGER NOT NULL,
+    season          TEXT NOT NULL,
+    edition_title   TEXT NOT NULL,
+    binder_agent_id INTEGER REFERENCES agents(id),
+    place_id        INTEGER REFERENCES places(id),
+    copies_sold     INTEGER NOT NULL DEFAULT 0,
+    revenue_cents   INTEGER NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_bookbindery_editions_day ON bookbindery_editions(day DESC);
+
 """
 
 

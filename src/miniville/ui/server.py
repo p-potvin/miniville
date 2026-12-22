@@ -1258,6 +1258,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/bookbindery")
+    def bookbindery_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import bookbindery
+            summ = bookbindery.bookbindery_summary(c)
+            if limit != 20:
+                summ["editions"] = bookbindery.list_editions(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/community-life")
     def community_life_view():
         c = conn()

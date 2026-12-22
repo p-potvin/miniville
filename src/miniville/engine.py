@@ -11,6 +11,7 @@ from . import (
     baking,
     bandstand,
     repair_cafe,
+    bookbindery,
     birding,
     botany,
     ceramics,
@@ -186,6 +187,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["baking"] = baking.daily_baking(conn, day_of(tick), seed)
     stats["bandstand"] = bandstand.daily_bandstand(conn, day_of(tick), seed)
     stats["repair_cafe"] = repair_cafe.daily_repair_cafe(conn, day_of(tick), seed)
+    stats["bookbindery"] = bookbindery.daily_bookbindery(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)

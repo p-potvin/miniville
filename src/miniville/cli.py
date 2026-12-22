@@ -1585,6 +1585,16 @@ def cmd_repair_cafe(args) -> int:
     return 0
 
 
+def cmd_bookbindery(args) -> int:
+    from . import bookbindery
+    conn = dbmod.connect(args.db)
+    summ = bookbindery.bookbindery_summary(conn)
+    print(f"Bookbindery & Zine Press: {summ['total_editions']} editions · {summ['total_copies_sold']} copies · ${summ['total_revenue_cents']/100:,.2f}")
+    for r in bookbindery.list_editions(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1989,6 +1999,10 @@ def main(argv=None) -> int:
     prep = sub.add_parser("repair-cafe", help="Show Fix-It Repair Cafe & tool-mending nights")
     prep.add_argument("--limit", type=int, default=15)
     prep.set_defaults(fn=cmd_repair_cafe)
+
+    pbkb = sub.add_parser("bookbindery", help="Show Hand-Bound Bookbindery & Zine Press editions")
+    pbkb.add_argument("--limit", type=int, default=15)
+    pbkb.set_defaults(fn=cmd_bookbindery)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
