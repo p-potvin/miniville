@@ -803,6 +803,15 @@ def _safe_latest_stargazing(conn: sqlite3.Connection) -> dict[str, Any] | None:
         return None
 
 
+def _safe_latest_trivia_night(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import trivia_night
+        rows = trivia_night.list_nights(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -1124,6 +1133,7 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
         ("🪁 Kite Club", _safe_latest_kite_club, "maker_agent_id", "place_id"),
         ("💿 Vinyl Swap", _safe_latest_vinyl_swap, "seller_agent_id", "place_id"),
         ("🔭 Stargazing", _safe_latest_stargazing, "guide_agent_id", "place_id"),
+        ("🧠 Trivia Night", _safe_latest_trivia_night, "winner_agent_id", "place_id"),
     ):
         row = fn(conn)
         if row and int(row.get("day", -999)) >= cur_day - 14:
@@ -1598,6 +1608,7 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "kite_club": _safe_latest_kite_club(conn),
         "vinyl_swap": _safe_latest_vinyl_swap(conn),
         "stargazing": _safe_latest_stargazing(conn),
+        "trivia_night": _safe_latest_trivia_night(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {

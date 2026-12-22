@@ -72,7 +72,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "SELECT COUNT(*) n FROM agents WHERE alive=1").fetchone()["n"]
             day = day_of(tick)
             holiday = holiday_for(c, day)
-            from .. import awards, baking, bandstand, birding, bookbindery, botany, ceramics, chapters, cinema, courts, cuisine, expansion, fermentation, festivals, ice_rink, kite_club, lanterns, marina, market, museum, music, observatory, postcards, potlucks, quilt, real_estate, regional, relief, repair_cafe, seed_library, stargazing, tabletop, transit, utilities, vinyl_swap, weather
+            from .. import awards, baking, bandstand, birding, bookbindery, botany, ceramics, chapters, cinema, courts, cuisine, expansion, fermentation, festivals, ice_rink, kite_club, lanterns, marina, market, museum, music, observatory, postcards, potlucks, quilt, real_estate, regional, relief, repair_cafe, seed_library, stargazing, tabletop, transit, trivia_night, utilities, vinyl_swap, weather
             ms = museum.museum_summary(c)
             ts = transit.transit_summary(c, days=1)
             aws = awards.list_awards(c, limit=4)
@@ -106,6 +106,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
             kc = kite_club.list_meets(c, limit=1)
             vs = vinyl_swap.list_swaps(c, limit=1)
             sg = stargazing.list_nights(c, limit=1)
+            tn = trivia_night.list_nights(c, limit=1)
             return {"tick": tick, "day": day + 1, "date": fmt_date(day),
                     "season": season_of(day),
                     "weather": weather.today(c, day),
@@ -155,6 +156,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
                     "kite_club": kc[0] if kc else None,
                     "vinyl_swap": vs[0] if vs else None,
                     "stargazing": sg[0] if sg else None,
+                    "trivia_night": tn[0] if tn else None,
                     "holiday": holiday.name if holiday else None,
                     "time": fmt_tick(tick), "population": pop, "moods": moods}
         finally:
@@ -1361,7 +1363,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
             from .. import (
                 baking, bandstand, birding, bookbindery, botany, ceramics, cinema,
                 fermentation, ice_rink, kite_club, lanterns, marina, postcards,
-                quilt, repair_cafe, seed_library, stargazing, tabletop, vinyl_swap,
+                quilt, repair_cafe, seed_library, stargazing, tabletop,
+                trivia_night, vinyl_swap,
             )
             return {
                 "tabletop": tabletop.tabletop_summary(c),
@@ -1383,6 +1386,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "kite_club": kite_club.kite_club_summary(c),
                 "vinyl_swap": vinyl_swap.vinyl_swap_summary(c),
                 "stargazing": stargazing.stargazing_summary(c),
+                "trivia_night": trivia_night.trivia_night_summary(c),
             }
         finally:
             c.close()

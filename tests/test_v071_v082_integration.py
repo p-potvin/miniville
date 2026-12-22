@@ -23,6 +23,7 @@ from miniville import (
     seed_library,
     stargazing,
     tabletop,
+    trivia_night,
     vinyl_swap,
     world,
 )
@@ -93,6 +94,7 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         kite_club.daily_kite_club(conn, day, "integ", force=True)
         vinyl_swap.daily_vinyl_swap(conn, day, "integ", force=True)
         stargazing.daily_stargazing(conn, day, "integ", force=True)
+        trivia_night.daily_trivia_night(conn, day, "integ", force=True)
         assert _total_money(conn) == before, f"money conservation violated on day {day}"
 
     conn.commit()
@@ -119,6 +121,7 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         "/api/kite-club",
         "/api/vinyl-swap",
         "/api/stargazing",
+        "/api/trivia-night",
     ):
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} returned {resp.status_code}"
@@ -146,9 +149,10 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         "kite_club",
         "vinyl_swap",
         "stargazing",
+        "trivia_night",
     ):
         assert key in payload, f"missing TV snapshot key: {key}"
 
     cl_resp = client.get("/api/community-life")
     assert cl_resp.status_code == 200
-    assert len(cl_resp.json()) == 19
+    assert len(cl_resp.json()) == 20
