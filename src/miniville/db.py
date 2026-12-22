@@ -1269,6 +1269,20 @@ CREATE TABLE IF NOT EXISTS stargazing_nights (
 );
 CREATE INDEX IF NOT EXISTS idx_stargazing_nights_day ON stargazing_nights(day DESC);
 
+CREATE TABLE IF NOT EXISTS trivia_nights (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    year            INTEGER NOT NULL,
+    season          TEXT NOT NULL,
+    category        TEXT NOT NULL,
+    winner_agent_id INTEGER REFERENCES agents(id),
+    place_id        INTEGER REFERENCES places(id),
+    player_count    INTEGER NOT NULL DEFAULT 0,
+    pot_cents       INTEGER NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_trivia_nights_day ON trivia_nights(day DESC);
+
 """
 
 

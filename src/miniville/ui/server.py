@@ -1342,6 +1342,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/trivia-night")
+    def trivia_night_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import trivia_night
+            summ = trivia_night.trivia_night_summary(c)
+            if limit != 20:
+                summ["nights"] = trivia_night.list_nights(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/community-life")
     def community_life_view():
         c = conn()

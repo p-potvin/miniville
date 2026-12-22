@@ -1652,6 +1652,16 @@ def cmd_stargazing(args) -> int:
     return 0
 
 
+def cmd_trivia_night(args) -> int:
+    from . import trivia_night
+    conn = dbmod.connect(args.db)
+    summ = trivia_night.trivia_night_summary(conn)
+    print(f"Town Trivia Night: {summ['total_nights']} nights · {summ['total_players']} players · ${summ['total_pot_cents']/100:,.2f} pots")
+    for r in trivia_night.list_nights(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2080,6 +2090,10 @@ def main(argv=None) -> int:
     psg = sub.add_parser("stargazing", help="Show Rooftop Stargazing & Comet Watch nights")
     psg.add_argument("--limit", type=int, default=15)
     psg.set_defaults(fn=cmd_stargazing)
+
+    ptriv = sub.add_parser("trivia-night", help="Show Town Trivia Night & Pub Quiz results")
+    ptriv.add_argument("--limit", type=int, default=15)
+    ptriv.set_defaults(fn=cmd_trivia_night)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

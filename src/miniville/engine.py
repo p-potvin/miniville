@@ -17,6 +17,7 @@ from . import (
     kite_club,
     vinyl_swap,
     stargazing,
+    trivia_night,
     birding,
     botany,
     ceramics,
@@ -198,6 +199,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["kite_club"] = kite_club.daily_kite_club(conn, day_of(tick), seed)
     stats["vinyl_swap"] = vinyl_swap.daily_vinyl_swap(conn, day_of(tick), seed)
     stats["stargazing"] = stargazing.daily_stargazing(conn, day_of(tick), seed)
+    stats["trivia_night"] = trivia_night.daily_trivia_night(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)
