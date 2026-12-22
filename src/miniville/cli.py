@@ -1513,6 +1513,25 @@ def cmd_fermentation(args) -> int:
     return 0
 
 
+def cmd_lanterns(args) -> int:
+    from . import lanterns
+    conn = dbmod.connect(args.db)
+    summ = lanterns.lanterns_summary(conn)
+    print(
+        f"River Lantern Vigils: {summ['total_vigils']} vigils · "
+        f"{summ['total_lanterns']} lanterns launched · "
+        f"${summ['total_craft_fee_cents']/100:,.2f} craft supplies"
+    )
+    rows = lanterns.list_vigils(conn, limit=args.limit)
+    if not rows:
+        print("no lantern vigils held yet")
+        return 0
+    print(f"\n{'day':>5} {'occasion':<18} {'lnt':>4} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['occasion']:<18} {r['lanterns_count']:>4} {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1901,6 +1920,9 @@ def main(argv=None) -> int:
     pfer = sub.add_parser("fermentation", help="Show Cider Press & Fermentation Cellar batches")
     pfer.add_argument("--limit", type=int, default=20)
     pfer.set_defaults(fn=cmd_fermentation)
+    plan = sub.add_parser("lanterns", help="Show River Lantern Vigils & Seasonal Solstice Walks")
+    plan.add_argument("--limit", type=int, default=20)
+    plan.set_defaults(fn=cmd_lanterns)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
