@@ -1595,6 +1595,16 @@ def cmd_bookbindery(args) -> int:
     return 0
 
 
+def cmd_ice_rink(args) -> int:
+    from . import ice_rink
+    conn = dbmod.connect(args.db)
+    summ = ice_rink.ice_rink_summary(conn)
+    print(f"Pond Skate & Roller Social: {summ['total_sessions']} nights ({summ['pond_ice_count']} pond ice) · {summ['total_skaters']} skaters · ${summ['total_tips_cents']/100:,.2f} tips")
+    for r in ice_rink.list_sessions(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2003,6 +2013,10 @@ def main(argv=None) -> int:
     pbkb = sub.add_parser("bookbindery", help="Show Hand-Bound Bookbindery & Zine Press editions")
     pbkb.add_argument("--limit", type=int, default=15)
     pbkb.set_defaults(fn=cmd_bookbindery)
+
+    prink = sub.add_parser("ice-rink", help="Show Seasonal Pond Skate & Roller Social nights")
+    prink.add_argument("--limit", type=int, default=15)
+    prink.set_defaults(fn=cmd_ice_rink)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

@@ -1270,6 +1270,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/ice-rink")
+    def ice_rink_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import ice_rink
+            summ = ice_rink.ice_rink_summary(c)
+            if limit != 20:
+                summ["sessions"] = ice_rink.list_sessions(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/community-life")
     def community_life_view():
         c = conn()

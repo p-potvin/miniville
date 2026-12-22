@@ -1193,6 +1193,22 @@ CREATE TABLE IF NOT EXISTS bookbindery_editions (
 );
 CREATE INDEX IF NOT EXISTS idx_bookbindery_editions_day ON bookbindery_editions(day DESC);
 
+CREATE TABLE IF NOT EXISTS skate_sessions (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    theme             TEXT NOT NULL,
+    mode              TEXT NOT NULL,
+    weather_condition TEXT NOT NULL,
+    host_agent_id     INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    skater_count      INTEGER NOT NULL DEFAULT 0,
+    tips_cents        INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_skate_sessions_day ON skate_sessions(day DESC);
+
 """
 
 
