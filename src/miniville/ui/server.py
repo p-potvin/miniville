@@ -1356,6 +1356,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/community-calendar")
+    def community_calendar_view(limit: int = Query(40, le=200), club: str | None = None):
+        c = conn()
+        try:
+            from .. import community_calendar
+            return community_calendar.unified_timeline(c, limit=limit, club=club)
+        finally:
+            c.close()
+
     @app.get("/api/community-life")
     def community_life_view():
         c = conn()

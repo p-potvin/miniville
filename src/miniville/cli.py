@@ -1664,6 +1664,17 @@ def cmd_trivia_night(args) -> int:
     return 0
 
 
+def cmd_community_calendar(args) -> int:
+    from . import community_calendar
+    conn = dbmod.connect(args.db)
+    cal = community_calendar.unified_timeline(conn, limit=args.limit, club=args.club)
+    label = f"club={cal['filter_club']}" if cal["filter_club"] else f"all {cal['total_clubs']} clubs"
+    print(f"Community Calendar ({label}, showing {cal['count']}):")
+    for ev in cal["events"]:
+        print(f"  day {ev['day'] + 1:4d} {ev['icon']} {ev['label']}: {ev['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2096,6 +2107,11 @@ def main(argv=None) -> int:
     ptriv = sub.add_parser("trivia-night", help="Show Town Trivia Night & Pub Quiz results")
     ptriv.add_argument("--limit", type=int, default=15)
     ptriv.set_defaults(fn=cmd_trivia_night)
+
+    pcal = sub.add_parser("community-calendar", help="Show unified timeline across all 20 village clubs")
+    pcal.add_argument("--limit", type=int, default=25)
+    pcal.add_argument("--club", type=str, default=None)
+    pcal.set_defaults(fn=cmd_community_calendar)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
