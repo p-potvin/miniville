@@ -9,6 +9,7 @@ from . import (
     awards,
     banking,
     botany,
+    ceramics,
     chapters,
     chronicle,
     conflict,
@@ -168,6 +169,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["marina"] = marina.daily_marina(conn, day_of(tick), seed)
     stats["botany"] = botany.daily_botany(conn, day_of(tick), seed)
     stats["postcards"] = postcards.daily_postcards(conn, day_of(tick), seed)
+    stats["ceramics"] = ceramics.daily_ceramics(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)

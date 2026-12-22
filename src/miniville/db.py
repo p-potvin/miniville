@@ -1039,6 +1039,22 @@ CREATE TABLE IF NOT EXISTS postcards (
 );
 CREATE INDEX IF NOT EXISTS idx_postcards_day ON postcards(day DESC);
 
+CREATE TABLE IF NOT EXISTS kiln_firings (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    year            INTEGER NOT NULL,
+    season          TEXT NOT NULL,
+    glaze           TEXT NOT NULL,
+    form            TEXT NOT NULL,
+    outcome         TEXT NOT NULL,
+    potter_agent_id INTEGER REFERENCES agents(id),
+    place_id        INTEGER REFERENCES places(id),
+    pieces_sold     INTEGER NOT NULL DEFAULT 0,
+    revenue_cents   INTEGER NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_kiln_firings_day ON kiln_firings(day DESC);
+
 """
 
 
