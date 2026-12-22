@@ -1275,3 +1275,9 @@ Open items:
    it migrates on first connect and the 24 new modules start living.
 6. Routine: read this file → `run` the next day(s) → `digest` → write a
    `narrate-write` entry → update this file → ledger.
+
+## v0.87–v1.02 Milestone — 20 Conserved Community Clubs & Unified Calendar
+- **10 new community clubs added (20 total across v0.71–v1.00)**: `baking` (v0.87), `bandstand` (v0.88), `repair_cafe` (v0.89), `bookbindery` (v0.91), `ice_rink` (v0.92), `seed_library` (v0.93), `kite_club` (v0.95), `vinyl_swap` (v0.96), `stargazing` (v0.97), and `trivia_night` (v0.99).
+- **TV Director, Status & Community Life**: All 20 clubs wired into `tv.py` (snapshots + broadcast ticker), `/api/status`, `/api/community-life`, and `cli community-life` (v0.90, v0.94, v0.98, v1.00).
+- **Unified Community Calendar (v1.01)**: Added `src/miniville/community_calendar.py`, `GET /api/community-calendar?limit=&club=`, and `cli community-calendar`.
+- **Verification**: All transfers strictly conserve `SUM(agent_state.money_cents) + town_account.balance_cents`. Full suite: **388 passed, 2 warnings in 11.94s** (pre-existing `anyio`/`starlette` deprecation warnings).
