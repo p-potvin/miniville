@@ -1106,6 +1106,21 @@ CREATE TABLE IF NOT EXISTS film_screenings (
 );
 CREATE INDEX IF NOT EXISTS idx_film_screenings_day ON film_screenings(day DESC);
 
+CREATE TABLE IF NOT EXISTS cellar_batches (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    day            INTEGER NOT NULL,
+    year           INTEGER NOT NULL,
+    season         TEXT NOT NULL,
+    product_name   TEXT NOT NULL,
+    batch_kind     TEXT NOT NULL,
+    maker_agent_id INTEGER REFERENCES agents(id),
+    place_id       INTEGER REFERENCES places(id),
+    jars_sold      INTEGER NOT NULL DEFAULT 0,
+    revenue_cents  INTEGER NOT NULL DEFAULT 0,
+    summary        TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_cellar_batches_day ON cellar_batches(day DESC);
+
 """
 
 

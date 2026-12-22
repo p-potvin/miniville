@@ -1494,6 +1494,25 @@ def cmd_cinema(args) -> int:
     return 0
 
 
+def cmd_fermentation(args) -> int:
+    from . import fermentation
+    conn = dbmod.connect(args.db)
+    summ = fermentation.fermentation_summary(conn)
+    print(
+        f"Cider Press & Fermentation Cellar: {summ['total_batches']} batches · "
+        f"{summ['total_jars_sold']} jars sold · "
+        f"${summ['total_revenue_cents']/100:,.2f} revenue"
+    )
+    rows = fermentation.list_batches(conn, limit=args.limit)
+    if not rows:
+        print("no cellar batches yet")
+        return 0
+    print(f"\n{'day':>5} {'kind':<10} {'sold':>5} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['batch_kind']:<10} {r['jars_sold']:>5} {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1879,6 +1898,9 @@ def main(argv=None) -> int:
     pcin = sub.add_parser("cinema", help="Show Classic Film Society & Outdoor Movie Nights")
     pcin.add_argument("--limit", type=int, default=20)
     pcin.set_defaults(fn=cmd_cinema)
+    pfer = sub.add_parser("fermentation", help="Show Cider Press & Fermentation Cellar batches")
+    pfer.add_argument("--limit", type=int, default=20)
+    pfer.set_defaults(fn=cmd_fermentation)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
