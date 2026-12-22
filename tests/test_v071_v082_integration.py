@@ -112,3 +112,7 @@ def test_v071_v082_full_conservation_and_api(tmp_path):
         "lanterns",
     ):
         assert key in payload, f"missing TV snapshot key: {key}"
+
+    cl_resp = client.get("/api/community-life")
+    assert cl_resp.status_code == 200
+    assert len(cl_resp.json()) == 10

@@ -1216,6 +1216,29 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/community-life")
+    def community_life_view():
+        c = conn()
+        try:
+            from .. import (
+                birding, botany, ceramics, cinema, fermentation,
+                lanterns, marina, postcards, quilt, tabletop,
+            )
+            return {
+                "tabletop": tabletop.tabletop_summary(c),
+                "marina": marina.marina_summary(c),
+                "botany": botany.botany_summary(c),
+                "postcards": postcards.postcards_summary(c),
+                "ceramics": ceramics.ceramics_summary(c),
+                "birding": birding.birding_summary(c),
+                "quilt": quilt.quilt_summary(c),
+                "cinema": cinema.cinema_summary(c),
+                "fermentation": fermentation.fermentation_summary(c),
+                "lanterns": lanterns.lanterns_summary(c),
+            }
+        finally:
+            c.close()
+
     @app.get("/api/loans")
     def loans_view(status: str = "all", limit: int = Query(50, le=200)):
         c = conn()

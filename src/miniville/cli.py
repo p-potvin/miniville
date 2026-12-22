@@ -1532,6 +1532,26 @@ def cmd_lanterns(args) -> int:
     return 0
 
 
+def cmd_community_life(args) -> int:
+    from . import (
+        birding, botany, ceramics, cinema, fermentation,
+        lanterns, marina, postcards, quilt, tabletop,
+    )
+    conn = dbmod.connect(args.db)
+    print("Miniville Community Life Digest (v0.71-v0.82)")
+    print(f"  Tabletop League : {tabletop.tabletop_summary(conn)['total_matches']} matches")
+    print(f"  Marina Club     : {marina.marina_summary(conn)['completed_events']} completed / {marina.marina_summary(conn)['weather_holds']} holds")
+    print(f"  Botany & Apiary : {botany.botany_summary(conn)['total_events']} events / {botany.botany_summary(conn)['total_jars_sold']} jars")
+    print(f"  Postcard Press  : {postcards.postcards_summary(conn)['total_series']} series / {postcards.postcards_summary(conn)['total_prints_sold']} prints")
+    print(f"  Ceramics Kiln   : {ceramics.ceramics_summary(conn)['total_firings']} firings / {ceramics.ceramics_summary(conn)['total_pieces_sold']} pieces")
+    print(f"  Birding Circle  : {birding.birding_summary(conn)['total_walks']} walks / {birding.birding_summary(conn)['rare_sightings']} rare")
+    print(f"  Quilt Bee       : {quilt.quilt_summary(conn)['total_bees']} quilts")
+    print(f"  Film Society    : {cinema.cinema_summary(conn)['total_screenings']} screenings")
+    print(f"  Cellar & Cider  : {fermentation.fermentation_summary(conn)['total_batches']} batches / {fermentation.fermentation_summary(conn)['total_jars_sold']} jars")
+    print(f"  Lantern Vigils  : {lanterns.lanterns_summary(conn)['total_vigils']} vigils / {lanterns.lanterns_summary(conn)['total_lanterns']} lanterns")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1923,6 +1943,8 @@ def main(argv=None) -> int:
     plan = sub.add_parser("lanterns", help="Show River Lantern Vigils & Seasonal Solstice Walks")
     plan.add_argument("--limit", type=int, default=20)
     plan.set_defaults(fn=cmd_lanterns)
+    pcom = sub.add_parser("community-life", help="Show unified digest of v0.71-v0.82 village clubs")
+    pcom.set_defaults(fn=cmd_community_life)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
