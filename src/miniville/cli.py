@@ -1396,6 +1396,26 @@ def cmd_botany(args) -> int:
     return 0
 
 
+def cmd_postcards(args) -> int:
+    from . import postcards
+    conn = dbmod.connect(args.db)
+    summ = postcards.postcards_summary(conn)
+    print(
+        f"Town Darkroom & Postcard Press: {summ['total_series']} series · "
+        f"{summ['total_prints_sold']} prints sold · "
+        f"${summ['total_revenue_cents']/100:,.2f} revenue · "
+        f"{summ['gazette_features']} Gazette features"
+    )
+    rows = postcards.list_postcards(conn, limit=args.limit)
+    if not rows:
+        print("no postcard series published yet")
+        return 0
+    print(f"\n{'day':>5} {'subject':<16} {'sold':>5} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['subject_kind']:<16} {r['prints_sold']:>5} {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1766,6 +1786,9 @@ def main(argv=None) -> int:
     pbot = sub.add_parser("botany", help="Show Botanical Conservatory & Town Apiary events")
     pbot.add_argument("--limit", type=int, default=20)
     pbot.set_defaults(fn=cmd_botany)
+    ppst = sub.add_parser("postcards", help="Show Town Darkroom & Postcard Press series")
+    ppst.add_argument("--limit", type=int, default=20)
+    ppst.set_defaults(fn=cmd_postcards)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

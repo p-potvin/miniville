@@ -1112,6 +1112,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/postcards")
+    def postcards_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import postcards
+            summ = postcards.postcards_summary(c)
+            if limit != 20:
+                summ["postcards"] = postcards.list_postcards(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/loans")
     def loans_view(status: str = "all", limit: int = Query(50, le=200)):
         c = conn()

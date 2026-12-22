@@ -1022,6 +1022,23 @@ CREATE TABLE IF NOT EXISTS botany_events (
 );
 CREATE INDEX IF NOT EXISTS idx_botany_events_day ON botany_events(day DESC);
 
+CREATE TABLE IF NOT EXISTS postcards (
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    day                   INTEGER NOT NULL,
+    year                  INTEGER NOT NULL,
+    season                TEXT NOT NULL,
+    title                 TEXT NOT NULL,
+    subject_kind          TEXT NOT NULL,
+    weather_condition     TEXT NOT NULL,
+    photographer_agent_id INTEGER REFERENCES agents(id),
+    place_id              INTEGER REFERENCES places(id),
+    prints_sold           INTEGER NOT NULL DEFAULT 0,
+    revenue_cents         INTEGER NOT NULL DEFAULT 0,
+    published_in_gazette  INTEGER NOT NULL DEFAULT 0,
+    summary               TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_postcards_day ON postcards(day DESC);
+
 """
 
 
