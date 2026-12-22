@@ -8,6 +8,7 @@ from . import (
     arcs,
     awards,
     banking,
+    baking,
     birding,
     botany,
     ceramics,
@@ -180,6 +181,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["cinema"] = cinema.daily_cinema(conn, day_of(tick), seed)
     stats["fermentation"] = fermentation.daily_fermentation(conn, day_of(tick), seed)
     stats["lanterns"] = lanterns.daily_lanterns(conn, day_of(tick), seed)
+    stats["baking"] = baking.daily_baking(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)

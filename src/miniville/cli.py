@@ -1552,6 +1552,16 @@ def cmd_community_life(args) -> int:
     return 0
 
 
+def cmd_baking(args) -> int:
+    from . import baking
+    conn = dbmod.connect(args.db)
+    summ = baking.baking_summary(conn)
+    print(f"Sourdough Bakery Co-op: {summ['total_swaps']} swaps · {summ['total_loaves_sold']} loaves · ${summ['total_revenue_cents']/100:,.2f}")
+    for r in baking.list_swaps(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1945,6 +1955,9 @@ def main(argv=None) -> int:
     plan.set_defaults(fn=cmd_lanterns)
     pcom = sub.add_parser("community-life", help="Show unified digest of v0.71-v0.82 village clubs")
     pcom.set_defaults(fn=cmd_community_life)
+    pbak = sub.add_parser("baking", help="Show Sourdough Bakery Co-op bread exchanges")
+    pbak.add_argument("--limit", type=int, default=20)
+    pbak.set_defaults(fn=cmd_baking)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

@@ -1135,6 +1135,20 @@ CREATE TABLE IF NOT EXISTS lantern_vigils (
 );
 CREATE INDEX IF NOT EXISTS idx_lantern_vigils_day ON lantern_vigils(day DESC);
 
+CREATE TABLE IF NOT EXISTS bakery_swaps (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    day            INTEGER NOT NULL,
+    year           INTEGER NOT NULL,
+    season         TEXT NOT NULL,
+    loaf_kind      TEXT NOT NULL,
+    baker_agent_id INTEGER REFERENCES agents(id),
+    place_id       INTEGER REFERENCES places(id),
+    loaves_sold    INTEGER NOT NULL DEFAULT 0,
+    revenue_cents  INTEGER NOT NULL DEFAULT 0,
+    summary        TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_bakery_swaps_day ON bakery_swaps(day DESC);
+
 """
 
 

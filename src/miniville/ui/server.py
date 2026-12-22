@@ -1216,6 +1216,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/baking")
+    def baking_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import baking
+            summ = baking.baking_summary(c)
+            if limit != 20:
+                summ["swaps"] = baking.list_swaps(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/community-life")
     def community_life_view():
         c = conn()
