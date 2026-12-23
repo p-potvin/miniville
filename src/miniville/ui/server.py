@@ -1356,6 +1356,54 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/social-graph")
+    def social_graph_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import social_graph
+            summ = social_graph.social_graph_summary(c)
+            if limit != 15:
+                summ["recent"] = social_graph.list_introductions(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/trust")
+    def trust_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import trust_ledger
+            summ = trust_ledger.trust_summary(c)
+            summ["top_bonds"] = trust_ledger.list_top_bonds(c, limit=limit)
+            summ["active_grudge_list"] = trust_ledger.list_active_grudges(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/coalitions")
+    def coalitions_view(limit: int = Query(12, le=50)):
+        c = conn()
+        try:
+            from .. import coalitions
+            summ = coalitions.coalitions_summary(c)
+            summ["cliques"] = coalitions.list_cliques(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/relations/overview")
+    def relations_overview():
+        c = conn()
+        try:
+            from .. import coalitions, social_graph, trust_ledger
+            return {
+                "social_graph": social_graph.social_graph_summary(c),
+                "trust": trust_ledger.trust_summary(c),
+                "coalitions": coalitions.coalitions_summary(c),
+            }
+        finally:
+            c.close()
+
     @app.get("/api/community-calendar")
     def community_calendar_view(limit: int = Query(40, le=200), club: str | None = None):
         c = conn()

@@ -812,6 +812,32 @@ def _safe_latest_trivia_night(conn: sqlite3.Connection) -> dict[str, Any] | None
         return None
 
 
+def _safe_latest_intro(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import social_graph
+        rows = social_graph.list_introductions(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_trust_summary(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import trust_ledger
+        return trust_ledger.trust_summary(conn)
+    except Exception:
+        return None
+
+
+def _safe_latest_coalition(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import coalitions
+        rows = coalitions.list_cliques(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -1609,6 +1635,9 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "vinyl_swap": _safe_latest_vinyl_swap(conn),
         "stargazing": _safe_latest_stargazing(conn),
         "trivia_night": _safe_latest_trivia_night(conn),
+        "social_graph": _safe_latest_intro(conn),
+        "trust": _safe_trust_summary(conn),
+        "coalitions": _safe_latest_coalition(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {

@@ -1675,6 +1675,20 @@ def cmd_community_calendar(args) -> int:
     return 0
 
 
+def cmd_relations(args) -> int:
+    from . import coalitions, social_graph, trust_ledger
+    conn = dbmod.connect(args.db)
+    sg = social_graph.social_graph_summary(conn)
+    tr = trust_ledger.trust_summary(conn)
+    co = coalitions.coalitions_summary(conn)
+    print(f"Social Graph : {sg['total_edges']} edges · {sg['total_introductions']} mutual introductions")
+    print(f"Trust Ledger : {tr['total_pairs']} pairs · avg trust {tr['avg_trust']} · {tr['active_grudges']} active grudges")
+    print(f"Coalitions   : {co['total_cliques']} circles (largest: {co['largest_size']})")
+    for cl in co["cliques"][:args.limit]:
+        print(f"  - {cl['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2112,6 +2126,10 @@ def main(argv=None) -> int:
     pcal.add_argument("--limit", type=int, default=25)
     pcal.add_argument("--club", type=str, default=None)
     pcal.set_defaults(fn=cmd_community_calendar)
+
+    prel = sub.add_parser("relations", help="Show bounded social graph, trust ledger & coalitions summary")
+    prel.add_argument("--limit", type=int, default=8)
+    prel.set_defaults(fn=cmd_relations)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
