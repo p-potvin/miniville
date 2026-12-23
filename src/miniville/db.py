@@ -1295,6 +1295,19 @@ CREATE TABLE IF NOT EXISTS social_introductions (
 CREATE INDEX IF NOT EXISTS idx_social_intros_day ON social_introductions(day DESC);
 CREATE INDEX IF NOT EXISTS idx_relationships_affinity ON relationships(a_id, affinity DESC);
 
+CREATE TABLE IF NOT EXISTS trust_scores (
+    a_id             INTEGER NOT NULL REFERENCES agents(id),
+    b_id             INTEGER NOT NULL REFERENCES agents(id),
+    trust            REAL NOT NULL DEFAULT 50.0,
+    reliability      REAL NOT NULL DEFAULT 50.0,
+    grudge           REAL NOT NULL DEFAULT 0.0,
+    last_updated_day INTEGER NOT NULL DEFAULT 0,
+    reason           TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (a_id, b_id)
+);
+CREATE INDEX IF NOT EXISTS idx_trust_scores_grudge ON trust_scores(grudge DESC);
+CREATE INDEX IF NOT EXISTS idx_trust_scores_trust ON trust_scores(trust DESC);
+
 """
 
 
