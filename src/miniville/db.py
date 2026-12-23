@@ -1283,6 +1283,18 @@ CREATE TABLE IF NOT EXISTS trivia_nights (
 );
 CREATE INDEX IF NOT EXISTS idx_trivia_nights_day ON trivia_nights(day DESC);
 
+CREATE TABLE IF NOT EXISTS social_introductions (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    introducer_id   INTEGER NOT NULL REFERENCES agents(id),
+    a_id            INTEGER NOT NULL REFERENCES agents(id),
+    b_id            INTEGER NOT NULL REFERENCES agents(id),
+    affinity_delta  REAL NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_social_intros_day ON social_introductions(day DESC);
+CREATE INDEX IF NOT EXISTS idx_relationships_affinity ON relationships(a_id, affinity DESC);
+
 """
 
 
