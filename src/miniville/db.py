@@ -1308,6 +1308,22 @@ CREATE TABLE IF NOT EXISTS trust_scores (
 CREATE INDEX IF NOT EXISTS idx_trust_scores_grudge ON trust_scores(grudge DESC);
 CREATE INDEX IF NOT EXISTS idx_trust_scores_trust ON trust_scores(trust DESC);
 
+CREATE TABLE IF NOT EXISTS social_cliques (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    day          INTEGER NOT NULL,
+    name         TEXT NOT NULL,
+    size         INTEGER NOT NULL,
+    avg_affinity REAL NOT NULL DEFAULT 0.0,
+    avg_trust    REAL NOT NULL DEFAULT 50.0,
+    summary      TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS clique_members (
+    clique_id INTEGER NOT NULL REFERENCES social_cliques(id) ON DELETE CASCADE,
+    agent_id  INTEGER NOT NULL REFERENCES agents(id),
+    PRIMARY KEY (clique_id, agent_id)
+);
+CREATE INDEX IF NOT EXISTS idx_social_cliques_day ON social_cliques(day DESC);
+
 """
 
 
