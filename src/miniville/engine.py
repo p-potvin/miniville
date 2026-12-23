@@ -8,6 +8,19 @@ from . import (
     arcs,
     awards,
     banking,
+    baking,
+    bandstand,
+    repair_cafe,
+    bookbindery,
+    ice_rink,
+    seed_library,
+    kite_club,
+    vinyl_swap,
+    stargazing,
+    trivia_night,
+    birding,
+    botany,
+    ceramics,
     chapters,
     chronicle,
     conflict,
@@ -18,6 +31,7 @@ from . import (
     enterprise,
     events,
     expansion,
+    fermentation,
     festivals,
     groups,
     growth,
@@ -39,6 +53,7 @@ from . import (
     radio,
     sports,
     youth,
+    cinema,
     civic_projects,
     competitions,
     correspondence,
@@ -49,17 +64,22 @@ from . import (
     milestones,
     neighborhood,
     jobs,
+    marina,
+    lanterns,
     market,
     memory,
     museum,
     music,
     observatory,
     politics,
+    postcards,
     potlucks,
     press,
+    quilt,
     real_estate,
     regional,
     relief,
+    tabletop,
     reputation,
     mortality,
     newspaper,
@@ -160,6 +180,26 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["cuisine"] = cuisine.daily_cuisine(conn, day_of(tick), seed)
     stats["music"] = music.daily_music(conn, day_of(tick), seed)
     stats["relief"] = relief.daily_relief(conn, day_of(tick), seed)
+    stats["tabletop"] = tabletop.daily_tabletop(conn, day_of(tick), seed)
+    stats["marina"] = marina.daily_marina(conn, day_of(tick), seed)
+    stats["botany"] = botany.daily_botany(conn, day_of(tick), seed)
+    stats["postcards"] = postcards.daily_postcards(conn, day_of(tick), seed)
+    stats["ceramics"] = ceramics.daily_ceramics(conn, day_of(tick), seed)
+    stats["birding"] = birding.daily_birding(conn, day_of(tick), seed)
+    stats["quilt"] = quilt.daily_quilt(conn, day_of(tick), seed)
+    stats["cinema"] = cinema.daily_cinema(conn, day_of(tick), seed)
+    stats["fermentation"] = fermentation.daily_fermentation(conn, day_of(tick), seed)
+    stats["lanterns"] = lanterns.daily_lanterns(conn, day_of(tick), seed)
+    stats["baking"] = baking.daily_baking(conn, day_of(tick), seed)
+    stats["bandstand"] = bandstand.daily_bandstand(conn, day_of(tick), seed)
+    stats["repair_cafe"] = repair_cafe.daily_repair_cafe(conn, day_of(tick), seed)
+    stats["bookbindery"] = bookbindery.daily_bookbindery(conn, day_of(tick), seed)
+    stats["ice_rink"] = ice_rink.daily_ice_rink(conn, day_of(tick), seed)
+    stats["seed_library"] = seed_library.daily_seed_library(conn, day_of(tick), seed)
+    stats["kite_club"] = kite_club.daily_kite_club(conn, day_of(tick), seed)
+    stats["vinyl_swap"] = vinyl_swap.daily_vinyl_swap(conn, day_of(tick), seed)
+    stats["stargazing"] = stargazing.daily_stargazing(conn, day_of(tick), seed)
+    stats["trivia_night"] = trivia_night.daily_trivia_night(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)

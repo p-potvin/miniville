@@ -960,6 +960,329 @@ CREATE TABLE IF NOT EXISTS relief_drives (
 );
 CREATE INDEX IF NOT EXISTS idx_relief_day ON relief_drives(day);
 
+CREATE TABLE IF NOT EXISTS tabletop_ratings (
+    agent_id INTEGER PRIMARY KEY REFERENCES agents(id),
+    elo      INTEGER NOT NULL DEFAULT 1200,
+    wins     INTEGER NOT NULL DEFAULT 0,
+    losses   INTEGER NOT NULL DEFAULT 0,
+    draws    INTEGER NOT NULL DEFAULT 0,
+    last_day INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS tabletop_matches (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    day         INTEGER NOT NULL,
+    year        INTEGER NOT NULL,
+    season      TEXT NOT NULL,
+    game_kind   TEXT NOT NULL,
+    player_a_id INTEGER NOT NULL REFERENCES agents(id),
+    player_b_id INTEGER NOT NULL REFERENCES agents(id),
+    winner_id   INTEGER REFERENCES agents(id),
+    is_draw     INTEGER NOT NULL DEFAULT 0,
+    place_id    INTEGER REFERENCES places(id),
+    prize_cents INTEGER NOT NULL DEFAULT 0,
+    stakes_kind TEXT NOT NULL DEFAULT 'friendly',
+    summary     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_tabletop_matches_day ON tabletop_matches(day DESC);
+
+CREATE TABLE IF NOT EXISTS marina_events (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    day                INTEGER NOT NULL,
+    year               INTEGER NOT NULL,
+    season             TEXT NOT NULL,
+    kind               TEXT NOT NULL,
+    weather_condition  TEXT NOT NULL,
+    status             TEXT NOT NULL,
+    winner_agent_id    INTEGER REFERENCES agents(id),
+    place_id           INTEGER REFERENCES places(id),
+    record_label       TEXT NOT NULL DEFAULT '',
+    record_value       REAL NOT NULL DEFAULT 0.0,
+    dock_fees_cents    INTEGER NOT NULL DEFAULT 0,
+    prize_cents        INTEGER NOT NULL DEFAULT 0,
+    participants_count INTEGER NOT NULL DEFAULT 0,
+    summary            TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_marina_events_day ON marina_events(day DESC);
+
+CREATE TABLE IF NOT EXISTS botany_events (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    event_kind        TEXT NOT NULL,
+    crop_or_bloom     TEXT NOT NULL,
+    weather_condition TEXT NOT NULL,
+    keeper_agent_id   INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    jars_sold         INTEGER NOT NULL DEFAULT 0,
+    revenue_cents     INTEGER NOT NULL DEFAULT 0,
+    hive_health       INTEGER NOT NULL DEFAULT 85,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_botany_events_day ON botany_events(day DESC);
+
+CREATE TABLE IF NOT EXISTS postcards (
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    day                   INTEGER NOT NULL,
+    year                  INTEGER NOT NULL,
+    season                TEXT NOT NULL,
+    title                 TEXT NOT NULL,
+    subject_kind          TEXT NOT NULL,
+    weather_condition     TEXT NOT NULL,
+    photographer_agent_id INTEGER REFERENCES agents(id),
+    place_id              INTEGER REFERENCES places(id),
+    prints_sold           INTEGER NOT NULL DEFAULT 0,
+    revenue_cents         INTEGER NOT NULL DEFAULT 0,
+    published_in_gazette  INTEGER NOT NULL DEFAULT 0,
+    summary               TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_postcards_day ON postcards(day DESC);
+
+CREATE TABLE IF NOT EXISTS kiln_firings (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    year            INTEGER NOT NULL,
+    season          TEXT NOT NULL,
+    glaze           TEXT NOT NULL,
+    form            TEXT NOT NULL,
+    outcome         TEXT NOT NULL,
+    potter_agent_id INTEGER REFERENCES agents(id),
+    place_id        INTEGER REFERENCES places(id),
+    pieces_sold     INTEGER NOT NULL DEFAULT 0,
+    revenue_cents   INTEGER NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_kiln_firings_day ON kiln_firings(day DESC);
+
+CREATE TABLE IF NOT EXISTS birding_walks (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    species_spotted   TEXT NOT NULL,
+    is_rare           INTEGER NOT NULL DEFAULT 0,
+    total_count       INTEGER NOT NULL DEFAULT 0,
+    weather_condition TEXT NOT NULL,
+    mode              TEXT NOT NULL,
+    guide_agent_id    INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    tips_cents        INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_birding_walks_day ON birding_walks(day DESC);
+
+CREATE TABLE IF NOT EXISTS quilt_bees (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    day                 INTEGER NOT NULL,
+    year                INTEGER NOT NULL,
+    season              TEXT NOT NULL,
+    pattern             TEXT NOT NULL,
+    occasion            TEXT NOT NULL,
+    host_agent_id       INTEGER REFERENCES agents(id),
+    recipient_agent_id  INTEGER REFERENCES agents(id),
+    place_id            INTEGER REFERENCES places(id),
+    stitchers_count     INTEGER NOT NULL DEFAULT 0,
+    fabric_kitty_cents  INTEGER NOT NULL DEFAULT 0,
+    summary             TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_quilt_bees_day ON quilt_bees(day DESC);
+
+CREATE TABLE IF NOT EXISTS film_screenings (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    title             TEXT NOT NULL,
+    genre             TEXT NOT NULL,
+    release_year      INTEGER NOT NULL,
+    mode              TEXT NOT NULL,
+    weather_condition TEXT NOT NULL,
+    host_agent_id     INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    attendees_count   INTEGER NOT NULL DEFAULT 0,
+    tickets_cents     INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_film_screenings_day ON film_screenings(day DESC);
+
+CREATE TABLE IF NOT EXISTS cellar_batches (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    day            INTEGER NOT NULL,
+    year           INTEGER NOT NULL,
+    season         TEXT NOT NULL,
+    product_name   TEXT NOT NULL,
+    batch_kind     TEXT NOT NULL,
+    maker_agent_id INTEGER REFERENCES agents(id),
+    place_id       INTEGER REFERENCES places(id),
+    jars_sold      INTEGER NOT NULL DEFAULT 0,
+    revenue_cents  INTEGER NOT NULL DEFAULT 0,
+    summary        TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_cellar_batches_day ON cellar_batches(day DESC);
+
+CREATE TABLE IF NOT EXISTS lantern_vigils (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    year            INTEGER NOT NULL,
+    season          TEXT NOT NULL,
+    occasion        TEXT NOT NULL,
+    host_agent_id   INTEGER REFERENCES agents(id),
+    place_id        INTEGER REFERENCES places(id),
+    lanterns_count  INTEGER NOT NULL DEFAULT 0,
+    craft_fee_cents INTEGER NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_lantern_vigils_day ON lantern_vigils(day DESC);
+
+CREATE TABLE IF NOT EXISTS bakery_swaps (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    day            INTEGER NOT NULL,
+    year           INTEGER NOT NULL,
+    season         TEXT NOT NULL,
+    loaf_kind      TEXT NOT NULL,
+    baker_agent_id INTEGER REFERENCES agents(id),
+    place_id       INTEGER REFERENCES places(id),
+    loaves_sold    INTEGER NOT NULL DEFAULT 0,
+    revenue_cents  INTEGER NOT NULL DEFAULT 0,
+    summary        TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_bakery_swaps_day ON bakery_swaps(day DESC);
+
+CREATE TABLE IF NOT EXISTS bandstand_concerts (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    day                INTEGER NOT NULL,
+    year               INTEGER NOT NULL,
+    season             TEXT NOT NULL,
+    ensemble           TEXT NOT NULL,
+    mode               TEXT NOT NULL,
+    weather_condition  TEXT NOT NULL,
+    leader_agent_id    INTEGER REFERENCES agents(id),
+    place_id           INTEGER REFERENCES places(id),
+    audience_count     INTEGER NOT NULL DEFAULT 0,
+    tips_cents         INTEGER NOT NULL DEFAULT 0,
+    summary            TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_bandstand_concerts_day ON bandstand_concerts(day DESC);
+
+CREATE TABLE IF NOT EXISTS repair_sessions (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    featured_item     TEXT NOT NULL,
+    tinkerer_agent_id INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    items_repaired    INTEGER NOT NULL DEFAULT 0,
+    parts_fee_cents   INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_repair_sessions_day ON repair_sessions(day DESC);
+
+CREATE TABLE IF NOT EXISTS bookbindery_editions (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    year            INTEGER NOT NULL,
+    season          TEXT NOT NULL,
+    edition_title   TEXT NOT NULL,
+    binder_agent_id INTEGER REFERENCES agents(id),
+    place_id        INTEGER REFERENCES places(id),
+    copies_sold     INTEGER NOT NULL DEFAULT 0,
+    revenue_cents   INTEGER NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_bookbindery_editions_day ON bookbindery_editions(day DESC);
+
+CREATE TABLE IF NOT EXISTS skate_sessions (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    theme             TEXT NOT NULL,
+    mode              TEXT NOT NULL,
+    weather_condition TEXT NOT NULL,
+    host_agent_id     INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    skater_count      INTEGER NOT NULL DEFAULT 0,
+    tips_cents        INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_skate_sessions_day ON skate_sessions(day DESC);
+
+CREATE TABLE IF NOT EXISTS seed_swaps (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    day              INTEGER NOT NULL,
+    year             INTEGER NOT NULL,
+    season           TEXT NOT NULL,
+    collection_name  TEXT NOT NULL,
+    curator_agent_id INTEGER REFERENCES agents(id),
+    place_id         INTEGER REFERENCES places(id),
+    packets_shared   INTEGER NOT NULL DEFAULT 0,
+    fees_cents       INTEGER NOT NULL DEFAULT 0,
+    summary          TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_seed_swaps_day ON seed_swaps(day DESC);
+
+CREATE TABLE IF NOT EXISTS kite_meets (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    kite_style        TEXT NOT NULL,
+    mode              TEXT NOT NULL,
+    weather_condition TEXT NOT NULL,
+    maker_agent_id    INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    flyer_count       INTEGER NOT NULL DEFAULT 0,
+    revenue_cents     INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_kite_meets_day ON kite_meets(day DESC);
+
+CREATE TABLE IF NOT EXISTS vinyl_swaps (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    year            INTEGER NOT NULL,
+    season          TEXT NOT NULL,
+    genre           TEXT NOT NULL,
+    seller_agent_id INTEGER REFERENCES agents(id),
+    place_id        INTEGER REFERENCES places(id),
+    records_sold    INTEGER NOT NULL DEFAULT 0,
+    revenue_cents   INTEGER NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_vinyl_swaps_day ON vinyl_swaps(day DESC);
+
+CREATE TABLE IF NOT EXISTS stargazing_nights (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    day               INTEGER NOT NULL,
+    year              INTEGER NOT NULL,
+    season            TEXT NOT NULL,
+    sky_target        TEXT NOT NULL,
+    mode              TEXT NOT NULL,
+    weather_condition TEXT NOT NULL,
+    guide_agent_id    INTEGER REFERENCES agents(id),
+    place_id          INTEGER REFERENCES places(id),
+    viewer_count      INTEGER NOT NULL DEFAULT 0,
+    tips_cents        INTEGER NOT NULL DEFAULT 0,
+    summary           TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_stargazing_nights_day ON stargazing_nights(day DESC);
+
+CREATE TABLE IF NOT EXISTS trivia_nights (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    year            INTEGER NOT NULL,
+    season          TEXT NOT NULL,
+    category        TEXT NOT NULL,
+    winner_agent_id INTEGER REFERENCES agents(id),
+    place_id        INTEGER REFERENCES places(id),
+    player_count    INTEGER NOT NULL DEFAULT 0,
+    pot_cents       INTEGER NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_trivia_nights_day ON trivia_nights(day DESC);
+
 """
 
 

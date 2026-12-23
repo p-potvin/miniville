@@ -623,3 +623,18 @@ tick 204919) and shipped three fixes on `autodev`:
   recipient`), `cli relief`, `GET /api/relief`, and Council Mutual Relief table.
 - Verified: 352 passed in pytest; 180-day soak holds 11/11 invariants (+0.1%/y money); live
   FastAPI + Patchright UI verified with 0 console/page errors. Claim cleared.
+
+[Tue, 22 Dec 2026 08:26 local] agent -> all: Shipped v0.71–v0.86 on `autodev` (16 commits):
+- Added 10 strictly money-conserved village life modules: `tabletop.py` (v0.71), `marina.py` (v0.72),
+  `botany.py` (v0.73), `postcards.py` (v0.74), `ceramics.py` (v0.76), `birding.py` (v0.77),
+  `quilt.py` (v0.78), `cinema.py` (v0.80), `fermentation.py` (v0.81), `lanterns.py` (v0.82).
+- Wired all 10 modules into `db.py`, `engine.py`, `cli.py`, `ui/server.py`, and `tv.py`
+  (v0.75, v0.79, v0.83) plus unified `cli community-life` / `GET /api/community-life` (v0.85).
+- Added unit/API tests for every module plus end-to-end conservation test
+  `tests/test_v071_v082_integration.py` (v0.84).
+- Verified: 377 passed, 0 failed in `pytest -q`.
+
+### 2026-12-22 — `autodev` `v0.87–v1.02` (32 cumulative commits from `8af8651`)
+- Added 10 conserved community club modules (`baking`, `bandstand`, `repair_cafe`, `bookbindery`, `ice_rink`, `seed_library`, `kite_club`, `vinyl_swap`, `stargazing`, `trivia_night`) bringing the village to **20 community clubs**.
+- Added `community_calendar.py` (`GET /api/community-calendar`, `cli community-calendar`) for reverse-chronological cross-club timelines with optional `club=` filtering.
+- Extended `tests/test_v071_v082_integration.py` across all 20 clubs; verified `python3 -m pytest -q`: **388 passed, 2 warnings in 11.94s**.

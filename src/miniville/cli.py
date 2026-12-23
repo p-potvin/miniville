@@ -1331,6 +1331,350 @@ def cmd_relief(args) -> int:
     return 0
 
 
+def cmd_tabletop(args) -> int:
+    from . import tabletop
+    conn = dbmod.connect(args.db)
+    summ = tabletop.tabletop_summary(conn)
+    print(
+        f"Town Tabletop League: {summ['total_matches']} matches · "
+        f"{summ['total_players']} rated · {summ['tournaments']} tournaments · "
+        f"${summ['total_prize_cents']/100:,.2f} prizes"
+    )
+    if summ["leaderboard"]:
+        print("\nTop Elo:")
+        for row in summ["leaderboard"][:5]:
+            print(f"  {row['agent_name']:<24} {row['elo']:>4} ({row['wins']}W-{row['losses']}L-{row['draws']}D)")
+    rows = tabletop.list_matches(conn, limit=args.limit)
+    if not rows:
+        print("no tabletop matches played yet")
+        return 0
+    print(f"\n{'day':>5} {'game':<12} {'stakes':<15} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['game_kind']:<12} {r['stakes_kind']:<15} {r['summary']}")
+    return 0
+
+
+def cmd_marina(args) -> int:
+    from . import marina
+    conn = dbmod.connect(args.db)
+    summ = marina.marina_summary(conn)
+    print(
+        f"Lakeshore Anglers' Club & Regattas: {summ['completed_events']} completed · "
+        f"{summ['weather_holds']} weather holds · ${summ['total_dock_fees_cents']/100:,.2f} fees · "
+        f"${summ['total_prize_cents']/100:,.2f} prizes"
+    )
+    if summ["biggest_catch"]:
+        bc = summ["biggest_catch"]
+        print(f"Biggest Catch: {bc['record_value']} lb {bc['record_label']} by {bc['winner_name']} (day {bc['day']+1})")
+    rows = marina.list_events(conn, limit=args.limit)
+    if not rows:
+        print("no marina events yet")
+        return 0
+    print(f"\n{'day':>5} {'kind':<17} {'status':<13} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['kind']:<17} {r['status']:<13} {r['summary']}")
+    return 0
+
+
+def cmd_botany(args) -> int:
+    from . import botany
+    conn = dbmod.connect(args.db)
+    summ = botany.botany_summary(conn)
+    print(
+        f"Botanical Conservatory & Apiary: {summ['total_events']} events · "
+        f"{summ['total_jars_sold']} jars/bundles sold · "
+        f"${summ['total_revenue_cents']/100:,.2f} revenue · "
+        f"avg hive health {summ['avg_hive_health']}%"
+    )
+    rows = botany.list_events(conn, limit=args.limit)
+    if not rows:
+        print("no conservatory or apiary events yet")
+        return 0
+    print(f"\n{'day':>5} {'kind':<17} {'sold':>5} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['event_kind']:<17} {r['jars_sold']:>5} {r['summary']}")
+    return 0
+
+
+def cmd_postcards(args) -> int:
+    from . import postcards
+    conn = dbmod.connect(args.db)
+    summ = postcards.postcards_summary(conn)
+    print(
+        f"Town Darkroom & Postcard Press: {summ['total_series']} series · "
+        f"{summ['total_prints_sold']} prints sold · "
+        f"${summ['total_revenue_cents']/100:,.2f} revenue · "
+        f"{summ['gazette_features']} Gazette features"
+    )
+    rows = postcards.list_postcards(conn, limit=args.limit)
+    if not rows:
+        print("no postcard series published yet")
+        return 0
+    print(f"\n{'day':>5} {'subject':<16} {'sold':>5} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['subject_kind']:<16} {r['prints_sold']:>5} {r['summary']}")
+    return 0
+
+
+def cmd_ceramics(args) -> int:
+    from . import ceramics
+    conn = dbmod.connect(args.db)
+    summ = ceramics.ceramics_summary(conn)
+    print(
+        f"Pottery Kiln & Ceramics Studio: {summ['total_firings']} firings · "
+        f"{summ['cracks']} cracks · {summ['total_pieces_sold']} pieces sold · "
+        f"${summ['total_revenue_cents']/100:,.2f} revenue"
+    )
+    rows = ceramics.list_firings(conn, limit=args.limit)
+    if not rows:
+        print("no kiln firings yet")
+        return 0
+    print(f"\n{'day':>5} {'outcome':<13} {'sold':>5} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['outcome']:<13} {r['pieces_sold']:>5} {r['summary']}")
+    return 0
+
+
+def cmd_birding(args) -> int:
+    from . import birding
+    conn = dbmod.connect(args.db)
+    summ = birding.birding_summary(conn)
+    print(
+        f"Audubon Birding Circle: {summ['total_walks']} walks · "
+        f"{summ['rare_sightings']} rare sightings · "
+        f"{summ['total_species_logged']} species logged · "
+        f"${summ['total_tips_cents']/100:,.2f} guide tips"
+    )
+    rows = birding.list_walks(conn, limit=args.limit)
+    if not rows:
+        print("no birding walks yet")
+        return 0
+    print(f"\n{'day':>5} {'mode':<12} {'rare':<5} summary")
+    for r in rows:
+        flag = "YES" if r["is_rare"] else "-"
+        print(f"{r['day'] + 1:>5} {r['mode']:<12} {flag:<5} {r['summary']}")
+    return 0
+
+
+def cmd_quilt(args) -> int:
+    from . import quilt
+    conn = dbmod.connect(args.db)
+    summ = quilt.quilt_summary(conn)
+    print(
+        f"Community Quilt Bee: {summ['total_bees']} quilts · "
+        f"{summ['total_stitchers']} stitchers · "
+        f"${summ['total_fabric_kitty_cents']/100:,.2f} fabric kitty"
+    )
+    rows = quilt.list_bees(conn, limit=args.limit)
+    if not rows:
+        print("no quilt bees held yet")
+        return 0
+    print(f"\n{'day':>5} {'pattern':<22} {'occasion':<15} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['pattern'][:21]:<22} {r['occasion']:<15} {r['summary']}")
+    return 0
+
+
+def cmd_cinema(args) -> int:
+    from . import cinema
+    conn = dbmod.connect(args.db)
+    summ = cinema.cinema_summary(conn)
+    print(
+        f"Classic Film Society: {summ['total_screenings']} screenings · "
+        f"{summ['outdoor_count']} outdoor · {summ['total_attendees']} viewers · "
+        f"${summ['total_tickets_cents']/100:,.2f} concessions"
+    )
+    rows = cinema.list_screenings(conn, limit=args.limit)
+    if not rows:
+        print("no screenings held yet")
+        return 0
+    print(f"\n{'day':>5} {'mode':<15} {'view':>4} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['mode']:<15} {r['attendees_count']:>4} {r['summary']}")
+    return 0
+
+
+def cmd_fermentation(args) -> int:
+    from . import fermentation
+    conn = dbmod.connect(args.db)
+    summ = fermentation.fermentation_summary(conn)
+    print(
+        f"Cider Press & Fermentation Cellar: {summ['total_batches']} batches · "
+        f"{summ['total_jars_sold']} jars sold · "
+        f"${summ['total_revenue_cents']/100:,.2f} revenue"
+    )
+    rows = fermentation.list_batches(conn, limit=args.limit)
+    if not rows:
+        print("no cellar batches yet")
+        return 0
+    print(f"\n{'day':>5} {'kind':<10} {'sold':>5} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['batch_kind']:<10} {r['jars_sold']:>5} {r['summary']}")
+    return 0
+
+
+def cmd_lanterns(args) -> int:
+    from . import lanterns
+    conn = dbmod.connect(args.db)
+    summ = lanterns.lanterns_summary(conn)
+    print(
+        f"River Lantern Vigils: {summ['total_vigils']} vigils · "
+        f"{summ['total_lanterns']} lanterns launched · "
+        f"${summ['total_craft_fee_cents']/100:,.2f} craft supplies"
+    )
+    rows = lanterns.list_vigils(conn, limit=args.limit)
+    if not rows:
+        print("no lantern vigils held yet")
+        return 0
+    print(f"\n{'day':>5} {'occasion':<18} {'lnt':>4} summary")
+    for r in rows:
+        print(f"{r['day'] + 1:>5} {r['occasion']:<18} {r['lanterns_count']:>4} {r['summary']}")
+    return 0
+
+
+def cmd_community_life(args) -> int:
+    from . import (
+        baking, bandstand, birding, bookbindery, botany, ceramics, cinema,
+        fermentation, ice_rink, kite_club, lanterns, marina, postcards,
+        quilt, repair_cafe, seed_library, stargazing, tabletop,
+        trivia_night, vinyl_swap,
+    )
+    conn = dbmod.connect(args.db)
+    print("Miniville Community Life Digest (v0.71-v1.00 — 20 clubs)")
+    print(f"  Tabletop League : {tabletop.tabletop_summary(conn)['total_matches']} matches")
+    print(f"  Marina Club     : {marina.marina_summary(conn)['completed_events']} completed / {marina.marina_summary(conn)['weather_holds']} holds")
+    print(f"  Botany & Apiary : {botany.botany_summary(conn)['total_events']} events / {botany.botany_summary(conn)['total_jars_sold']} jars")
+    print(f"  Postcard Press  : {postcards.postcards_summary(conn)['total_series']} series / {postcards.postcards_summary(conn)['total_prints_sold']} prints")
+    print(f"  Ceramics Kiln   : {ceramics.ceramics_summary(conn)['total_firings']} firings / {ceramics.ceramics_summary(conn)['total_pieces_sold']} pieces")
+    print(f"  Birding Circle  : {birding.birding_summary(conn)['total_walks']} walks / {birding.birding_summary(conn)['rare_sightings']} rare")
+    print(f"  Quilt Bee       : {quilt.quilt_summary(conn)['total_bees']} quilts")
+    print(f"  Film Society    : {cinema.cinema_summary(conn)['total_screenings']} screenings")
+    print(f"  Cellar & Cider  : {fermentation.fermentation_summary(conn)['total_batches']} batches / {fermentation.fermentation_summary(conn)['total_jars_sold']} jars")
+    print(f"  Lantern Vigils  : {lanterns.lanterns_summary(conn)['total_vigils']} vigils / {lanterns.lanterns_summary(conn)['total_lanterns']} lanterns")
+    print(f"  Bakery Co-op    : {baking.baking_summary(conn)['total_swaps']} swaps / {baking.baking_summary(conn)['total_loaves_sold']} loaves")
+    print(f"  Brass Bandstand : {bandstand.bandstand_summary(conn)['total_concerts']} concerts / {bandstand.bandstand_summary(conn)['total_audience']} listeners")
+    print(f"  Repair Cafe     : {repair_cafe.repair_cafe_summary(conn)['total_sessions']} nights / {repair_cafe.repair_cafe_summary(conn)['total_items_repaired']} items")
+    print(f"  Bookbindery     : {bookbindery.bookbindery_summary(conn)['total_editions']} editions / {bookbindery.bookbindery_summary(conn)['total_copies_sold']} copies")
+    print(f"  Ice Rink        : {ice_rink.ice_rink_summary(conn)['total_sessions']} nights / {ice_rink.ice_rink_summary(conn)['pond_ice_count']} pond ice")
+    print(f"  Seed Library    : {seed_library.seed_library_summary(conn)['total_swaps']} swaps / {seed_library.seed_library_summary(conn)['total_packets_shared']} packets")
+    print(f"  Kite Club       : {kite_club.kite_club_summary(conn)['total_meets']} meets / {kite_club.kite_club_summary(conn)['outdoor_count']} outdoor")
+    print(f"  Vinyl Swap      : {vinyl_swap.vinyl_swap_summary(conn)['total_swaps']} swaps / {vinyl_swap.vinyl_swap_summary(conn)['total_records_sold']} LPs")
+    print(f"  Stargazing      : {stargazing.stargazing_summary(conn)['total_nights']} nights / {stargazing.stargazing_summary(conn)['telescope_count']} telescope")
+    print(f"  Trivia Night    : {trivia_night.trivia_night_summary(conn)['total_nights']} nights / {trivia_night.trivia_night_summary(conn)['total_players']} players")
+    return 0
+
+
+def cmd_baking(args) -> int:
+    from . import baking
+    conn = dbmod.connect(args.db)
+    summ = baking.baking_summary(conn)
+    print(f"Sourdough Bakery Co-op: {summ['total_swaps']} swaps · {summ['total_loaves_sold']} loaves · ${summ['total_revenue_cents']/100:,.2f}")
+    for r in baking.list_swaps(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_bandstand(args) -> int:
+    from . import bandstand
+    conn = dbmod.connect(args.db)
+    summ = bandstand.bandstand_summary(conn)
+    print(f"Brass Bandstand: {summ['total_concerts']} concerts ({summ['outdoor_count']} outdoor) · {summ['total_audience']} listeners · ${summ['total_tips_cents']/100:,.2f} tips")
+    for r in bandstand.list_concerts(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_repair_cafe(args) -> int:
+    from . import repair_cafe
+    conn = dbmod.connect(args.db)
+    summ = repair_cafe.repair_cafe_summary(conn)
+    print(f"Fix-It Repair Cafe: {summ['total_sessions']} nights · {summ['total_items_repaired']} items mended · ${summ['total_parts_fee_cents']/100:,.2f} parts")
+    for r in repair_cafe.list_sessions(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_bookbindery(args) -> int:
+    from . import bookbindery
+    conn = dbmod.connect(args.db)
+    summ = bookbindery.bookbindery_summary(conn)
+    print(f"Bookbindery & Zine Press: {summ['total_editions']} editions · {summ['total_copies_sold']} copies · ${summ['total_revenue_cents']/100:,.2f}")
+    for r in bookbindery.list_editions(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_ice_rink(args) -> int:
+    from . import ice_rink
+    conn = dbmod.connect(args.db)
+    summ = ice_rink.ice_rink_summary(conn)
+    print(f"Pond Skate & Roller Social: {summ['total_sessions']} nights ({summ['pond_ice_count']} pond ice) · {summ['total_skaters']} skaters · ${summ['total_tips_cents']/100:,.2f} tips")
+    for r in ice_rink.list_sessions(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_seed_library(args) -> int:
+    from . import seed_library
+    conn = dbmod.connect(args.db)
+    summ = seed_library.seed_library_summary(conn)
+    print(f"Heirloom Seed Library: {summ['total_swaps']} swaps · {summ['total_packets_shared']} packets · ${summ['total_fees_cents']/100:,.2f} fees")
+    for r in seed_library.list_swaps(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_kite_club(args) -> int:
+    from . import kite_club
+    conn = dbmod.connect(args.db)
+    summ = kite_club.kite_club_summary(conn)
+    print(f"Meadow Kite Flyers: {summ['total_meets']} meets ({summ['outdoor_count']} outdoor) · {summ['total_flyers']} flyers · ${summ['total_revenue_cents']/100:,.2f}")
+    for r in kite_club.list_meets(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_vinyl_swap(args) -> int:
+    from . import vinyl_swap
+    conn = dbmod.connect(args.db)
+    summ = vinyl_swap.vinyl_swap_summary(conn)
+    print(f"Vinyl Record Swap: {summ['total_swaps']} swaps · {summ['total_records_sold']} LPs · ${summ['total_revenue_cents']/100:,.2f}")
+    for r in vinyl_swap.list_swaps(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_stargazing(args) -> int:
+    from . import stargazing
+    conn = dbmod.connect(args.db)
+    summ = stargazing.stargazing_summary(conn)
+    print(f"Rooftop Stargazing: {summ['total_nights']} nights ({summ['telescope_count']} telescope) · {summ['total_viewers']} viewers · ${summ['total_tips_cents']/100:,.2f} tips")
+    for r in stargazing.list_nights(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_trivia_night(args) -> int:
+    from . import trivia_night
+    conn = dbmod.connect(args.db)
+    summ = trivia_night.trivia_night_summary(conn)
+    print(f"Town Trivia Night: {summ['total_nights']} nights · {summ['total_players']} players · ${summ['total_pot_cents']/100:,.2f} pots")
+    for r in trivia_night.list_nights(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_community_calendar(args) -> int:
+    from . import community_calendar
+    conn = dbmod.connect(args.db)
+    cal = community_calendar.unified_timeline(conn, limit=args.limit, club=args.club)
+    label = f"club={cal['filter_club']}" if cal["filter_club"] else f"all {cal['total_clubs']} clubs"
+    print(f"Community Calendar ({label}, showing {cal['count']}):")
+    for ev in cal["events"]:
+        print(f"  day {ev['day'] + 1:4d} {ev['icon']} {ev['label']}: {ev['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -1692,6 +2036,82 @@ def main(argv=None) -> int:
     prel = sub.add_parser("relief", help="Show Community Chest & Mutual Weather Relief drives")
     prel.add_argument("--limit", type=int, default=20)
     prel.set_defaults(fn=cmd_relief)
+    ptab = sub.add_parser("tabletop", help="Show Town Chess & Tabletop League standings and matches")
+    ptab.add_argument("--limit", type=int, default=20)
+    ptab.set_defaults(fn=cmd_tabletop)
+    pmar = sub.add_parser("marina", help="Show Lakeshore Anglers' Club & Sailboat Regattas")
+    pmar.add_argument("--limit", type=int, default=20)
+    pmar.set_defaults(fn=cmd_marina)
+    pbot = sub.add_parser("botany", help="Show Botanical Conservatory & Town Apiary events")
+    pbot.add_argument("--limit", type=int, default=20)
+    pbot.set_defaults(fn=cmd_botany)
+    ppst = sub.add_parser("postcards", help="Show Town Darkroom & Postcard Press series")
+    ppst.add_argument("--limit", type=int, default=20)
+    ppst.set_defaults(fn=cmd_postcards)
+    pcer = sub.add_parser("ceramics", help="Show Pottery Kiln & Town Ceramics Studio firings")
+    pcer.add_argument("--limit", type=int, default=20)
+    pcer.set_defaults(fn=cmd_ceramics)
+    pbrd = sub.add_parser("birding", help="Show Audubon Birding Circle & Migration Almanac walks")
+    pbrd.add_argument("--limit", type=int, default=20)
+    pbrd.set_defaults(fn=cmd_birding)
+    pqlt = sub.add_parser("quilt", help="Show Community Quilt Bee & Heirloom Patchwork Guild events")
+    pqlt.add_argument("--limit", type=int, default=20)
+    pqlt.set_defaults(fn=cmd_quilt)
+    pcin = sub.add_parser("cinema", help="Show Classic Film Society & Outdoor Movie Nights")
+    pcin.add_argument("--limit", type=int, default=20)
+    pcin.set_defaults(fn=cmd_cinema)
+    pfer = sub.add_parser("fermentation", help="Show Cider Press & Fermentation Cellar batches")
+    pfer.add_argument("--limit", type=int, default=20)
+    pfer.set_defaults(fn=cmd_fermentation)
+    plan = sub.add_parser("lanterns", help="Show River Lantern Vigils & Seasonal Solstice Walks")
+    plan.add_argument("--limit", type=int, default=20)
+    plan.set_defaults(fn=cmd_lanterns)
+    pcom = sub.add_parser("community-life", help="Show unified digest of v0.71-v0.82 village clubs")
+    pcom.set_defaults(fn=cmd_community_life)
+    pbak = sub.add_parser("baking", help="Show Sourdough Bakery Co-op bread exchanges")
+    pbak.add_argument("--limit", type=int, default=20)
+    pbak.set_defaults(fn=cmd_baking)
+
+    pban = sub.add_parser("bandstand", help="Show Brass Bandstand & gazebo concerts")
+    pban.add_argument("--limit", type=int, default=15)
+    pban.set_defaults(fn=cmd_bandstand)
+
+    prep = sub.add_parser("repair-cafe", help="Show Fix-It Repair Cafe & tool-mending nights")
+    prep.add_argument("--limit", type=int, default=15)
+    prep.set_defaults(fn=cmd_repair_cafe)
+
+    pbkb = sub.add_parser("bookbindery", help="Show Hand-Bound Bookbindery & Zine Press editions")
+    pbkb.add_argument("--limit", type=int, default=15)
+    pbkb.set_defaults(fn=cmd_bookbindery)
+
+    prink = sub.add_parser("ice-rink", help="Show Seasonal Pond Skate & Roller Social nights")
+    prink.add_argument("--limit", type=int, default=15)
+    prink.set_defaults(fn=cmd_ice_rink)
+
+    pseed = sub.add_parser("seed-library", help="Show Heirloom Seed Library & Garden Swaps")
+    pseed.add_argument("--limit", type=int, default=15)
+    pseed.set_defaults(fn=cmd_seed_library)
+
+    pkite = sub.add_parser("kite-club", help="Show Meadow Kite Flyers & Wind Festival meets")
+    pkite.add_argument("--limit", type=int, default=15)
+    pkite.set_defaults(fn=cmd_kite_club)
+
+    pvin = sub.add_parser("vinyl-swap", help="Show Vinyl Record Swap & Listening Lounge nights")
+    pvin.add_argument("--limit", type=int, default=15)
+    pvin.set_defaults(fn=cmd_vinyl_swap)
+
+    psg = sub.add_parser("stargazing", help="Show Rooftop Stargazing & Comet Watch nights")
+    psg.add_argument("--limit", type=int, default=15)
+    psg.set_defaults(fn=cmd_stargazing)
+
+    ptriv = sub.add_parser("trivia-night", help="Show Town Trivia Night & Pub Quiz results")
+    ptriv.add_argument("--limit", type=int, default=15)
+    ptriv.set_defaults(fn=cmd_trivia_night)
+
+    pcal = sub.add_parser("community-calendar", help="Show unified timeline across all 20 village clubs")
+    pcal.add_argument("--limit", type=int, default=25)
+    pcal.add_argument("--club", type=str, default=None)
+    pcal.set_defaults(fn=cmd_community_calendar)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

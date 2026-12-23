@@ -1245,6 +1245,26 @@ Status updates (Mon, 23 Nov 2026, workstation): **Shipped five cross-system expa
 - **v0.53 (`arcs.py`, `8017acd`) — Emergent Multi-Day Story Arcs:** Added `story_arcs` threading events across `feud`, `romance`, `turnaround`, `mentorship`, and `civic_drama` (capped at `MAX_ACTIVE_ARCS = 8`, `MAX_PER_KIND = 2`, auto-retiring after 21 quiet days), wired into `tv.py` ticker + snapshot, `/api/arcs`, `cli arcs`, and Active Town Storylines cards at the top of the Feed tab.
 - **Verification:** **284/284 unit tests pass** (`pytest -q`); **180-day soak** (`data/soak-v053.db` from `backups/miniville-t026112.db`) holds **11/11 invariants** (`+0.1%/y` total money, 0 municipal deficits, 8.3% unemployment, 0 venues below half staff, 0.2% miserable/hungry, 351 events/day, 21 active/repaid Credit Union loans, blizzard/snow/fog weather, Gen-2 dynasties, multi-kind story arcs); Patchright live UI verified with **0 console errors**.
 
+
+Status updates (Tue, 22 Dec 2026, agent): **Shipped 10 new village life modules, TV/UI integration, unified digest, and full tests (`v0.71–v0.86`) on `autodev`.**
+
+- **v0.71 (`tabletop.py`)**: Town Chess & Tabletop League (`tabletop_ratings` Elo `K=24`, `tabletop_matches`), conserved `$3` friendly stakes and purse-gated `$25` monthly tournaments (`town_account >= $5,000`).
+- **v0.72 (`marina.py`)**: Lakeshore Anglers' Club & Sailboat Regattas (`marina_events`), weather-coupled `weather_hold`, conserved `$2` dock fees & half-pot winner prizes.
+- **v0.73 (`botany.py`)**: Botanical Conservatory & Town Apiary (`botany_events`), seasonal blooms, storm `frost_cover`, conserved `$9` honey / `$6` beeswax sales.
+- **v0.74 (`postcards.py`)**: Town Darkroom & Postcard Press (`postcards`), conserved `$5` print sales and Gazette photo-desk features on dramatic weather.
+- **v0.75 (`tv.py`, `ui/server.py`)**: Wired `tabletop`, `marina`, `botany`, and `postcards` into `/api/status`, `/api/tv`, and the broadcast ticker.
+- **v0.76 (`ceramics.py`)**: Pottery Kiln & Town Ceramics Studio (`kiln_firings`), 14% `kiln_crack` risk, conserved `$14` stoneware sales.
+- **v0.77 (`birding.py`)**: Audubon Birding Circle & Migration Almanac (`birding_walks`), rare sightings (`MAJOR`), storm indoor slide talks, conserved `$2` guide tips.
+- **v0.78 (`quilt.py`)**: Community Quilt Bee & Heirloom Patchwork Guild (`quilt_bees`), conserved `$4` fabric-kitty contributions.
+- **v0.79 (`tv.py`, `ui/server.py`)**: Wired `ceramics`, `birding`, and `quilt` into `/api/status`, `/api/tv`, and the broadcast ticker.
+- **v0.80 (`cinema.py`)**: Classic Film Society & Outdoor Movie Nights (`film_screenings`), weather-coupled outdoor/indoor mode, conserved `$3` concessions.
+- **v0.81 (`fermentation.py`)**: Cider Press, Pickling & Fermentation Cellar (`cellar_batches`), seasonal batches with conserved `$8` direct sales.
+- **v0.82 (`lanterns.py`)**: River Lantern Vigil & Seasonal Solstice Walk (`lantern_vigils`), equinox/solstice walks with conserved `$2` craft supply fees.
+- **v0.83 (`tv.py`, `ui/server.py`)**: Wired `cinema`, `fermentation`, and `lanterns` into `/api/status`, `/api/tv`, and the broadcast ticker.
+- **v0.84 (`tests/test_v071_v082_integration.py`)**: End-to-end money conservation, `/api/*`, and `/api/tv` snapshot smoke test across all 10 new modules.
+- **v0.85 (`cli.py`, `ui/server.py`)**: Added unified `cli community-life` and `GET /api/community-life` digest.
+- **Verification**: **377 passed, 0 failed** (`pytest -q`).
+
 Open items:
 
 1. Avatar pipeline: 129 deferred female residents awaiting IMDb StarMeter expansion
@@ -1257,3 +1277,9 @@ Open items:
    it migrates on first connect and the 24 new modules start living.
 6. Routine: read this file → `run` the next day(s) → `digest` → write a
    `narrate-write` entry → update this file → ledger.
+
+## v0.87–v1.02 Milestone — 20 Conserved Community Clubs & Unified Calendar
+- **10 new community clubs added (20 total across v0.71–v1.00)**: `baking` (v0.87), `bandstand` (v0.88), `repair_cafe` (v0.89), `bookbindery` (v0.91), `ice_rink` (v0.92), `seed_library` (v0.93), `kite_club` (v0.95), `vinyl_swap` (v0.96), `stargazing` (v0.97), and `trivia_night` (v0.99).
+- **TV Director, Status & Community Life**: All 20 clubs wired into `tv.py` (snapshots + broadcast ticker), `/api/status`, `/api/community-life`, and `cli community-life` (v0.90, v0.94, v0.98, v1.00).
+- **Unified Community Calendar (v1.01)**: Added `src/miniville/community_calendar.py`, `GET /api/community-calendar?limit=&club=`, and `cli community-calendar`.
+- **Verification**: All transfers strictly conserve `SUM(agent_state.money_cents) + town_account.balance_cents`. Full suite: **388 passed, 2 warnings in 11.94s** (pre-existing `anyio`/`starlette` deprecation warnings).

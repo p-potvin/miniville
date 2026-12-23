@@ -72,7 +72,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "SELECT COUNT(*) n FROM agents WHERE alive=1").fetchone()["n"]
             day = day_of(tick)
             holiday = holiday_for(c, day)
-            from .. import awards, chapters, courts, cuisine, expansion, festivals, market, museum, music, observatory, potlucks, real_estate, regional, relief, transit, utilities, weather
+            from .. import awards, baking, bandstand, birding, bookbindery, botany, ceramics, chapters, cinema, courts, cuisine, expansion, fermentation, festivals, ice_rink, kite_club, lanterns, marina, market, museum, music, observatory, postcards, potlucks, quilt, real_estate, regional, relief, repair_cafe, seed_library, stargazing, tabletop, transit, trivia_night, utilities, vinyl_swap, weather
             ms = museum.museum_summary(c)
             ts = transit.transit_summary(c, days=1)
             aws = awards.list_awards(c, limit=4)
@@ -87,6 +87,26 @@ def create_app(db_path: str | None = None) -> FastAPI:
             rc = cuisine.list_recipes(c, limit=1)
             mu = music.list_performances(c, limit=1)
             rl = relief.list_drives(c, limit=1)
+            tb = tabletop.list_matches(c, limit=1)
+            mr = marina.list_events(c, limit=1)
+            bt = botany.list_events(c, limit=1)
+            pc = postcards.list_postcards(c, limit=1)
+            cr = ceramics.list_firings(c, limit=1)
+            bd = birding.list_walks(c, limit=1)
+            qt = quilt.list_bees(c, limit=1)
+            cn = cinema.list_screenings(c, limit=1)
+            fm = fermentation.list_batches(c, limit=1)
+            ln = lanterns.list_vigils(c, limit=1)
+            bk = baking.list_swaps(c, limit=1)
+            bs = bandstand.list_concerts(c, limit=1)
+            rc = repair_cafe.list_sessions(c, limit=1)
+            bb = bookbindery.list_editions(c, limit=1)
+            ir = ice_rink.list_sessions(c, limit=1)
+            sl = seed_library.list_swaps(c, limit=1)
+            kc = kite_club.list_meets(c, limit=1)
+            vs = vinyl_swap.list_swaps(c, limit=1)
+            sg = stargazing.list_nights(c, limit=1)
+            tn = trivia_night.list_nights(c, limit=1)
             return {"tick": tick, "day": day + 1, "date": fmt_date(day),
                     "season": season_of(day),
                     "weather": weather.today(c, day),
@@ -117,6 +137,26 @@ def create_app(db_path: str | None = None) -> FastAPI:
                     "cuisine": rc[0] if rc else None,
                     "music": mu[0] if mu else None,
                     "relief": rl[0] if rl else None,
+                    "tabletop": tb[0] if tb else None,
+                    "marina": mr[0] if mr else None,
+                    "botany": bt[0] if bt else None,
+                    "postcards": pc[0] if pc else None,
+                    "ceramics": cr[0] if cr else None,
+                    "birding": bd[0] if bd else None,
+                    "quilt": qt[0] if qt else None,
+                    "cinema": cn[0] if cn else None,
+                    "fermentation": fm[0] if fm else None,
+                    "lanterns": ln[0] if ln else None,
+                    "baking": bk[0] if bk else None,
+                    "bandstand": bs[0] if bs else None,
+                    "repair_cafe": rc[0] if rc else None,
+                    "bookbindery": bb[0] if bb else None,
+                    "ice_rink": ir[0] if ir else None,
+                    "seed_library": sl[0] if sl else None,
+                    "kite_club": kc[0] if kc else None,
+                    "vinyl_swap": vs[0] if vs else None,
+                    "stargazing": sg[0] if sg else None,
+                    "trivia_night": tn[0] if tn else None,
                     "holiday": holiday.name if holiday else None,
                     "time": fmt_tick(tick), "population": pop, "moods": moods}
         finally:
@@ -1073,6 +1113,290 @@ def create_app(db_path: str | None = None) -> FastAPI:
             if limit != 20:
                 summ["drives"] = relief.list_drives(c, limit=limit)
             return summ
+        finally:
+            c.close()
+
+    @app.get("/api/tabletop")
+    def tabletop_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import tabletop
+            summ = tabletop.tabletop_summary(c)
+            if limit != 20:
+                summ["matches"] = tabletop.list_matches(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/marina")
+    def marina_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import marina
+            summ = marina.marina_summary(c)
+            if limit != 20:
+                summ["events"] = marina.list_events(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/botany")
+    def botany_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import botany
+            summ = botany.botany_summary(c)
+            if limit != 20:
+                summ["events"] = botany.list_events(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/postcards")
+    def postcards_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import postcards
+            summ = postcards.postcards_summary(c)
+            if limit != 20:
+                summ["postcards"] = postcards.list_postcards(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/ceramics")
+    def ceramics_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import ceramics
+            summ = ceramics.ceramics_summary(c)
+            if limit != 20:
+                summ["firings"] = ceramics.list_firings(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/birding")
+    def birding_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import birding
+            summ = birding.birding_summary(c)
+            if limit != 20:
+                summ["walks"] = birding.list_walks(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/quilt")
+    def quilt_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import quilt
+            summ = quilt.quilt_summary(c)
+            if limit != 20:
+                summ["bees"] = quilt.list_bees(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/cinema")
+    def cinema_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import cinema
+            summ = cinema.cinema_summary(c)
+            if limit != 20:
+                summ["screenings"] = cinema.list_screenings(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/fermentation")
+    def fermentation_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import fermentation
+            summ = fermentation.fermentation_summary(c)
+            if limit != 20:
+                summ["batches"] = fermentation.list_batches(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/lanterns")
+    def lanterns_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import lanterns
+            summ = lanterns.lanterns_summary(c)
+            if limit != 20:
+                summ["vigils"] = lanterns.list_vigils(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/baking")
+    def baking_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import baking
+            summ = baking.baking_summary(c)
+            if limit != 20:
+                summ["swaps"] = baking.list_swaps(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/bandstand")
+    def bandstand_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import bandstand
+            summ = bandstand.bandstand_summary(c)
+            if limit != 20:
+                summ["concerts"] = bandstand.list_concerts(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/repair-cafe")
+    def repair_cafe_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import repair_cafe
+            summ = repair_cafe.repair_cafe_summary(c)
+            if limit != 20:
+                summ["sessions"] = repair_cafe.list_sessions(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/bookbindery")
+    def bookbindery_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import bookbindery
+            summ = bookbindery.bookbindery_summary(c)
+            if limit != 20:
+                summ["editions"] = bookbindery.list_editions(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/ice-rink")
+    def ice_rink_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import ice_rink
+            summ = ice_rink.ice_rink_summary(c)
+            if limit != 20:
+                summ["sessions"] = ice_rink.list_sessions(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/seed-library")
+    def seed_library_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import seed_library
+            summ = seed_library.seed_library_summary(c)
+            if limit != 20:
+                summ["swaps"] = seed_library.list_swaps(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/kite-club")
+    def kite_club_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import kite_club
+            summ = kite_club.kite_club_summary(c)
+            if limit != 20:
+                summ["meets"] = kite_club.list_meets(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/vinyl-swap")
+    def vinyl_swap_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import vinyl_swap
+            summ = vinyl_swap.vinyl_swap_summary(c)
+            if limit != 20:
+                summ["swaps"] = vinyl_swap.list_swaps(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/stargazing")
+    def stargazing_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import stargazing
+            summ = stargazing.stargazing_summary(c)
+            if limit != 20:
+                summ["nights"] = stargazing.list_nights(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/trivia-night")
+    def trivia_night_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import trivia_night
+            summ = trivia_night.trivia_night_summary(c)
+            if limit != 20:
+                summ["nights"] = trivia_night.list_nights(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/community-calendar")
+    def community_calendar_view(limit: int = Query(40, le=200), club: str | None = None):
+        c = conn()
+        try:
+            from .. import community_calendar
+            return community_calendar.unified_timeline(c, limit=limit, club=club)
+        finally:
+            c.close()
+
+    @app.get("/api/community-life")
+    def community_life_view():
+        c = conn()
+        try:
+            from .. import (
+                baking, bandstand, birding, bookbindery, botany, ceramics, cinema,
+                fermentation, ice_rink, kite_club, lanterns, marina, postcards,
+                quilt, repair_cafe, seed_library, stargazing, tabletop,
+                trivia_night, vinyl_swap,
+            )
+            return {
+                "tabletop": tabletop.tabletop_summary(c),
+                "marina": marina.marina_summary(c),
+                "botany": botany.botany_summary(c),
+                "postcards": postcards.postcards_summary(c),
+                "ceramics": ceramics.ceramics_summary(c),
+                "birding": birding.birding_summary(c),
+                "quilt": quilt.quilt_summary(c),
+                "cinema": cinema.cinema_summary(c),
+                "fermentation": fermentation.fermentation_summary(c),
+                "lanterns": lanterns.lanterns_summary(c),
+                "baking": baking.baking_summary(c),
+                "bandstand": bandstand.bandstand_summary(c),
+                "repair_cafe": repair_cafe.repair_cafe_summary(c),
+                "bookbindery": bookbindery.bookbindery_summary(c),
+                "ice_rink": ice_rink.ice_rink_summary(c),
+                "seed_library": seed_library.seed_library_summary(c),
+                "kite_club": kite_club.kite_club_summary(c),
+                "vinyl_swap": vinyl_swap.vinyl_swap_summary(c),
+                "stargazing": stargazing.stargazing_summary(c),
+                "trivia_night": trivia_night.trivia_night_summary(c),
+            }
         finally:
             c.close()
 

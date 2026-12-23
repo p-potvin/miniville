@@ -632,6 +632,186 @@ def _safe_latest_relief(conn: sqlite3.Connection) -> dict[str, Any] | None:
         return None
 
 
+def _safe_latest_tabletop(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import tabletop
+        rows = tabletop.list_matches(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_marina(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import marina
+        rows = marina.list_events(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_botany(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import botany
+        rows = botany.list_events(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_postcard(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import postcards
+        rows = postcards.list_postcards(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_ceramics(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import ceramics
+        rows = ceramics.list_firings(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_birding(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import birding
+        rows = birding.list_walks(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_quilt(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import quilt
+        rows = quilt.list_bees(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_cinema(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import cinema
+        rows = cinema.list_screenings(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_fermentation(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import fermentation
+        rows = fermentation.list_batches(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_lanterns(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import lanterns
+        rows = lanterns.list_vigils(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_baking(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import baking
+        rows = baking.list_swaps(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_bandstand(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import bandstand
+        rows = bandstand.list_concerts(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_repair_cafe(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import repair_cafe
+        rows = repair_cafe.list_sessions(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_bookbindery(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import bookbindery
+        rows = bookbindery.list_editions(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_ice_rink(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import ice_rink
+        rows = ice_rink.list_sessions(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_seed_library(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import seed_library
+        rows = seed_library.list_swaps(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_kite_club(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import kite_club
+        rows = kite_club.list_meets(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_vinyl_swap(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import vinyl_swap
+        rows = vinyl_swap.list_swaps(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_stargazing(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import stargazing
+        rows = stargazing.list_nights(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_trivia_night(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import trivia_night
+        rows = trivia_night.list_nights(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -932,6 +1112,38 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
             })
     except Exception:
         pass
+
+    for badge, fn, agent_key, place_key in (
+        ("♟️ Tabletop", _safe_latest_tabletop, "winner_id", "place_id"),
+        ("⛵ Marina", _safe_latest_marina, "winner_agent_id", "place_id"),
+        ("🌿 Apiary", _safe_latest_botany, "keeper_agent_id", "place_id"),
+        ("📷 Postcard", _safe_latest_postcard, "photographer_agent_id", "place_id"),
+        ("🏺 Kiln", _safe_latest_ceramics, "potter_agent_id", "place_id"),
+        ("🐦 Birding", _safe_latest_birding, "guide_agent_id", "place_id"),
+        ("🧵 Quilt Bee", _safe_latest_quilt, "host_agent_id", "place_id"),
+        ("🎬 Cinema", _safe_latest_cinema, "host_agent_id", "place_id"),
+        ("🍏 Cellar", _safe_latest_fermentation, "maker_agent_id", "place_id"),
+        ("🏮 Lanterns", _safe_latest_lanterns, "host_agent_id", "place_id"),
+        ("🥖 Bakery", _safe_latest_baking, "baker_agent_id", "place_id"),
+        ("🎺 Bandstand", _safe_latest_bandstand, "leader_agent_id", "place_id"),
+        ("🔧 Repair Cafe", _safe_latest_repair_cafe, "tinkerer_agent_id", "place_id"),
+        ("📚 Bookbindery", _safe_latest_bookbindery, "binder_agent_id", "place_id"),
+        ("⛸️ Ice Rink", _safe_latest_ice_rink, "host_agent_id", "place_id"),
+        ("🌱 Seed Library", _safe_latest_seed_library, "curator_agent_id", "place_id"),
+        ("🪁 Kite Club", _safe_latest_kite_club, "maker_agent_id", "place_id"),
+        ("💿 Vinyl Swap", _safe_latest_vinyl_swap, "seller_agent_id", "place_id"),
+        ("🔭 Stargazing", _safe_latest_stargazing, "guide_agent_id", "place_id"),
+        ("🧠 Trivia Night", _safe_latest_trivia_night, "winner_agent_id", "place_id"),
+    ):
+        row = fn(conn)
+        if row and int(row.get("day", -999)) >= cur_day - 14:
+            items.insert(0, {
+                "badge": badge,
+                "text": row.get("summary", ""),
+                "agent_id": row.get(agent_key),
+                "place_id": row.get(place_key),
+                "time": f"Day {int(row['day']) + 1}",
+            })
 
     return items[:12]
 
@@ -1377,6 +1589,26 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "cuisine": _safe_top_recipe(conn),
         "music": _safe_latest_music(conn),
         "relief": _safe_latest_relief(conn),
+        "tabletop": _safe_latest_tabletop(conn),
+        "marina": _safe_latest_marina(conn),
+        "botany": _safe_latest_botany(conn),
+        "postcards": _safe_latest_postcard(conn),
+        "ceramics": _safe_latest_ceramics(conn),
+        "birding": _safe_latest_birding(conn),
+        "quilt": _safe_latest_quilt(conn),
+        "cinema": _safe_latest_cinema(conn),
+        "fermentation": _safe_latest_fermentation(conn),
+        "lanterns": _safe_latest_lanterns(conn),
+        "baking": _safe_latest_baking(conn),
+        "bandstand": _safe_latest_bandstand(conn),
+        "repair_cafe": _safe_latest_repair_cafe(conn),
+        "bookbindery": _safe_latest_bookbindery(conn),
+        "ice_rink": _safe_latest_ice_rink(conn),
+        "seed_library": _safe_latest_seed_library(conn),
+        "kite_club": _safe_latest_kite_club(conn),
+        "vinyl_swap": _safe_latest_vinyl_swap(conn),
+        "stargazing": _safe_latest_stargazing(conn),
+        "trivia_night": _safe_latest_trivia_night(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {
