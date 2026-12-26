@@ -1489,6 +1489,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/export")
+    def relation_export_view(limit: int = Query(20, le=50)):
+        c = conn()
+        try:
+            from .. import relation_export
+            return relation_export.build_relation_snapshot(c, limit=limit)
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()

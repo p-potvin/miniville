@@ -1791,6 +1791,18 @@ def cmd_relation_health(args) -> int:
     return 0
 
 
+def cmd_relation_export(args) -> int:
+    import json
+    from . import relation_export
+    conn = dbmod.connect(args.db)
+    if args.out:
+        dest = relation_export.write_relation_snapshot(conn, args.out, limit=args.limit)
+        print(f"Wrote relational snapshot to {dest}")
+    else:
+        print(json.dumps(relation_export.build_relation_snapshot(conn, limit=args.limit), indent=2))
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2264,6 +2276,11 @@ def main(argv=None) -> int:
     prh = sub.add_parser("relation-health", help="Show village social cohesion, polarization & DB row counts")
     prh.add_argument("--limit", type=int, default=30)
     prh.set_defaults(fn=cmd_relation_health)
+
+    prex = sub.add_parser("relation-export", help="Export compact bounded relational JSON snapshot")
+    prex.add_argument("--out", default="", help="Optional output file path")
+    prex.add_argument("--limit", type=int, default=20)
+    prex.set_defaults(fn=cmd_relation_export)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
