@@ -1,0 +1,121 @@
+"""Per-Resident Relational Dossier (v1.21).
+
+Zero new tables, strictly `LIMIT`-bounded indexed SQLite queries returning a
+compact snapshot of any resident's social standing:
+- Current `social_cliques` membership (if any)
+- Top 5 trusted allies (`trust_scores` outgoing & incoming)
+- Active grudges (up to 5)
+- Recent gossip involving them (up to 5)
+- Recent mutual-aid events (given or received, up to 5)
+"""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+
+def _safe_all(conn: sqlite3.Connection, sql: str, params: tuple[Any, ...]) -> list[dict[str, Any]]:
+    try:
+        return [dict(row) for row in conn.execute(sql, params).fetchall()]
+    except sqlite3.OperationalError:
+        return []
+
+
+def resident_dossier(conn: sqlite3.Connection, agent_id: int, limit: int = 5) -> dict[str, Any] | None:
+    """Return a bounded relational dossier for `agent_id`, or None if absent."""
+    row = conn.execute(
+        "SELECT id, name, standing, household_id, alive FROM agents WHERE id = ?",
+        (agent_id,),
+    ).fetchone()
+    if not row:
+        return None
+    agent = dict(row)
+
+    cliques = _safe_all(
+        conn,
+        """
+        SELECT sc.id, sc.name, sc.size, sc.avg_affinity, sc.avg_trust
+        FROM clique_members cm
+        JOIN social_cliques sc ON sc.id = cm.clique_id
+        WHERE cm.agent_id = ?
+        ORDER BY sc.day DESC, sc.size DESC
+        LIMIT 3
+        """,
+        (agent_id,),
+    )
+
+    trusted_by_agent = _safe_all(
+        conn,
+        """
+        SELECT t.b_id AS agent_id, a.name, t.trust, t.reliability, t.grudge, t.reason
+        FROM trust_scores t
+        JOIN agents a ON a.id = t.b_id
+        WHERE t.a_id = ?
+        ORDER BY t.trust DESC, t.reliability DESC
+        LIMIT ?
+        """,
+        (agent_id, limit),
+    )
+
+    trusts_agent = _safe_all(
+        conn,
+        """
+        SELECT t.a_id AS agent_id, a.name, t.trust, t.reliability, t.grudge, t.reason
+        FROM trust_scores t
+        JOIN agents a ON a.id = t.a_id
+        WHERE t.b_id = ?
+        ORDER BY t.trust DESC, t.reliability DESC
+        LIMIT ?
+        """,
+        (agent_id, limit),
+    )
+
+    active_grudges = _safe_all(
+        conn,
+        """
+        SELECT CASE WHEN t.a_id = ? THEN 'holds' ELSE 'receives' END AS direction,
+               CASE WHEN t.a_id = ? THEN t.b_id ELSE t.a_id END AS other_id,
+               a.name AS other_name, t.grudge, t.trust, t.reason
+        FROM trust_scores t
+        JOIN agents a ON a.id = CASE WHEN t.a_id = ? THEN t.b_id ELSE t.a_id END
+        WHERE (t.a_id = ? OR t.b_id = ?) AND t.grudge > 0
+        ORDER BY t.grudge DESC
+        LIMIT ?
+        """,
+        (agent_id, agent_id, agent_id, agent_id, agent_id, limit),
+    )
+
+    recent_gossip = _safe_all(
+        conn,
+        """
+        SELECT day, sentiment, reach_count, summary
+        FROM gossip_items
+        WHERE source_id = ? OR subject_id = ?
+        ORDER BY day DESC, id DESC
+        LIMIT ?
+        """,
+        (agent_id, agent_id, limit),
+    )
+
+    mutual_aid = _safe_all(
+        conn,
+        """
+        SELECT day, amount_cents, summary,
+               CASE WHEN helper_id = ? THEN 'given' ELSE 'received' END AS direction
+        FROM mutual_aid_events
+        WHERE helper_id = ? OR recipient_id = ?
+        ORDER BY day DESC, id DESC
+        LIMIT ?
+        """,
+        (agent_id, agent_id, agent_id, limit),
+    )
+
+    return {
+        "agent": agent,
+        "cliques": cliques,
+        "trusted_by_agent": trusted_by_agent,
+        "trusts_agent": trusts_agent,
+        "active_grudges": active_grudges,
+        "recent_gossip": recent_gossip,
+        "mutual_aid": mutual_aid,
+    }
