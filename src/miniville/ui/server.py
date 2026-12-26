@@ -1403,16 +1403,41 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/reconciliation")
+    def reconciliation_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import reconciliation
+            summ = reconciliation.reconciliation_summary(c)
+            if limit != 15:
+                summ["recent"] = reconciliation.list_truces(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/household-alliances")
+    def household_alliances_view(limit: int = Query(12, le=50)):
+        c = conn()
+        try:
+            from .. import household_ties
+            summ = household_ties.household_cohesion_summary(c)
+            summ["alliances"] = household_ties.list_alliances(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
         try:
-            from .. import coalitions, gossip, social_graph, trust_ledger
+            from .. import coalitions, gossip, household_ties, reconciliation, social_graph, trust_ledger
             return {
                 "social_graph": social_graph.social_graph_summary(c),
                 "trust": trust_ledger.trust_summary(c),
                 "coalitions": coalitions.coalitions_summary(c),
                 "gossip": gossip.gossip_summary(c),
+                "reconciliation": reconciliation.reconciliation_summary(c),
+                "household_alliances": household_ties.household_cohesion_summary(c),
             }
         finally:
             c.close()

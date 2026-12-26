@@ -22,6 +22,8 @@ from . import (
     trust_ledger,
     coalitions,
     gossip,
+    reconciliation,
+    household_ties,
     birding,
     botany,
     ceramics,
@@ -208,6 +210,8 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["trust_ledger"] = trust_ledger.daily_trust_sync(conn, day_of(tick), seed)
     stats["coalitions"] = coalitions.recompute_coalitions(conn, day_of(tick), seed)
     stats["gossip"] = gossip.daily_gossip_ripple(conn, day_of(tick), seed)
+    stats["reconciliation"] = reconciliation.daily_reconciliations(conn, day_of(tick), seed)
+    stats["household_alliances"] = household_ties.recompute_alliances(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)
