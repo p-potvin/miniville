@@ -1471,6 +1471,24 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/health")
+    def relation_health_view():
+        c = conn()
+        try:
+            from .. import relation_health
+            return relation_health.social_health_metrics(c)
+        finally:
+            c.close()
+
+    @app.get("/api/relations/history")
+    def relation_history_view(limit: int = Query(30, le=365)):
+        c = conn()
+        try:
+            from .. import trust_history
+            return trust_history.history_summary(c, limit=limit)
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
@@ -1486,6 +1504,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "mutual_aid": neighbor_aid.mutual_aid_summary(c),
                 "storylines": relation_alerts.relation_storylines(c),
                 "clique_rivalries": clique_rivalry.clique_rivalry_summary(c),
+                "health": __import__("miniville.relation_health", fromlist=["social_health_metrics"]).social_health_metrics(c),
             }
         finally:
             c.close()

@@ -1380,6 +1380,17 @@ CREATE TABLE IF NOT EXISTS clique_rivalries (
 );
 CREATE INDEX IF NOT EXISTS idx_clique_rivalries_day ON clique_rivalries(day DESC);
 
+CREATE TABLE IF NOT EXISTS social_health_log (
+    day                INTEGER PRIMARY KEY,
+    avg_trust          REAL NOT NULL,
+    avg_reliability    REAL NOT NULL,
+    grudge_ratio       REAL NOT NULL,
+    polarization_index REAL NOT NULL,
+    clique_count       INTEGER NOT NULL,
+    clique_coverage    REAL NOT NULL,
+    cohesion_score     REAL NOT NULL
+);
+
 """
 
 

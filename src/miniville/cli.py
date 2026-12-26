@@ -1779,6 +1779,18 @@ def cmd_relation_dossier(args) -> int:
     return 0
 
 
+def cmd_relation_health(args) -> int:
+    from . import relation_health, trust_history
+    conn = dbmod.connect(args.db)
+    m = relation_health.social_health_metrics(conn)
+    h = trust_history.history_summary(conn, limit=args.limit)
+    print(f"Social Health: cohesion {m['cohesion_score']}/100 · avg trust {m['avg_trust']} · grudges {m['grudge_pairs']} ({m['grudge_ratio']:.1%})")
+    print(f"  Cliques: {m['clique_count']} ({m['clique_coverage']:.1%} adult coverage) · Polarization: {m['polarization_index']}")
+    print(f"  DB rows: {m['table_rows']}")
+    print(f"  History: {h['days_recorded']} days logged (delta cohesion: {h['delta_cohesion']:+.1f})")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2248,6 +2260,10 @@ def main(argv=None) -> int:
     pdos.add_argument("agent_id", type=int)
     pdos.add_argument("--limit", type=int, default=5)
     pdos.set_defaults(fn=cmd_relation_dossier)
+
+    prh = sub.add_parser("relation-health", help="Show village social cohesion, polarization & DB row counts")
+    prh.add_argument("--limit", type=int, default=30)
+    prh.set_defaults(fn=cmd_relation_health)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
