@@ -1324,6 +1324,19 @@ CREATE TABLE IF NOT EXISTS clique_members (
 );
 CREATE INDEX IF NOT EXISTS idx_social_cliques_day ON social_cliques(day DESC);
 
+CREATE TABLE IF NOT EXISTS gossip_items (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    day         INTEGER NOT NULL,
+    source_id   INTEGER NOT NULL REFERENCES agents(id),
+    subject_id  INTEGER NOT NULL REFERENCES agents(id),
+    clique_id   INTEGER REFERENCES social_cliques(id),
+    sentiment   TEXT NOT NULL,
+    reach_count INTEGER NOT NULL DEFAULT 0,
+    trust_delta REAL NOT NULL DEFAULT 0.0,
+    summary     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_gossip_items_day ON gossip_items(day DESC);
+
 """
 
 

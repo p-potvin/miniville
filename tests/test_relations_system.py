@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from miniville import (
     coalitions,
     db as dbmod,
+    gossip,
     social_graph,
     trust_ledger,
     world,
@@ -68,7 +69,7 @@ def test_relations_pipeline_and_api(tmp_path):
     conn.close()
 
     client = TestClient(create_app(db_path))
-    for path in ("/api/social-graph", "/api/trust", "/api/coalitions", "/api/relations/overview"):
+    for path in ("/api/social-graph", "/api/trust", "/api/coalitions", "/api/gossip", "/api/relations/overview"):
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} returned {resp.status_code}"
 
@@ -76,7 +77,8 @@ def test_relations_pipeline_and_api(tmp_path):
     assert ov["social_graph"]["total_introductions"] >= 1
     assert ov["trust"]["total_pairs"] >= 1
     assert ov["coalitions"]["total_cliques"] == 1
+    assert "gossip" in ov
 
     tv_payload = client.get("/api/tv").json()
-    for key in ("social_graph", "trust", "coalitions"):
+    for key in ("social_graph", "trust", "coalitions", "gossip"):
         assert key in tv_payload, f"missing TV key {key}"

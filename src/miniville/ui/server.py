@@ -1391,15 +1391,28 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/gossip")
+    def gossip_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import gossip
+            summ = gossip.gossip_summary(c)
+            if limit != 15:
+                summ["recent"] = gossip.list_gossip(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
         try:
-            from .. import coalitions, social_graph, trust_ledger
+            from .. import coalitions, gossip, social_graph, trust_ledger
             return {
                 "social_graph": social_graph.social_graph_summary(c),
                 "trust": trust_ledger.trust_summary(c),
                 "coalitions": coalitions.coalitions_summary(c),
+                "gossip": gossip.gossip_summary(c),
             }
         finally:
             c.close()
