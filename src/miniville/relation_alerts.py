@@ -1,0 +1,102 @@
+"""Emergent Relation Storylines & Read-Only Digest (v1.17).
+
+Pure SQLite read-only synthesizer (zero new tables, zero in-memory graph)
+that turns the low-RAM relational pipeline into concise story hooks for
+the TV director, API, and CLI:
+- Hottest unresolved grudge
+- Most active mediator (peacemaker)
+- Strongest cross-household alliance
+- Biggest recent gossip ripple
+- Latest mutual-aid act
+"""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+
+def _safe_one(conn: sqlite3.Connection, sql: str, params: tuple[Any, ...] = ()) -> dict[str, Any] | None:
+    try:
+        row = conn.execute(sql, params).fetchone()
+        return dict(row) if row else None
+    except sqlite3.OperationalError:
+        return None
+
+
+def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Return a compact dictionary of active relational story hooks."""
+    hottest_grudge = _safe_one(
+        conn,
+        """
+        SELECT a.name AS a_name, b.name AS b_name, t.grudge, t.trust, t.reason
+        FROM trust_scores t
+        JOIN agents a ON a.id = t.a_id
+        JOIN agents b ON b.id = t.b_id
+        WHERE t.grudge > 0
+        ORDER BY t.grudge DESC
+        LIMIT 1
+        """,
+    )
+    top_mediator = _safe_one(
+        conn,
+        """
+        SELECT m.name AS mediator_name, COUNT(*) AS truces_brokered
+        FROM reconciliation_truces r
+        JOIN agents m ON m.id = r.mediator_id
+        GROUP BY r.mediator_id
+        ORDER BY truces_brokered DESC
+        LIMIT 1
+        """,
+    )
+    top_alliance = _safe_one(
+        conn,
+        """
+        SELECT summary, bridge_links, avg_affinity, day
+        FROM household_alliances
+        ORDER BY day DESC, bridge_links DESC, avg_affinity DESC
+        LIMIT 1
+        """,
+    )
+    latest_gossip = _safe_one(
+        conn,
+        """
+        SELECT summary, sentiment, reach_count, day
+        FROM gossip_items
+        ORDER BY day DESC, reach_count DESC, id DESC
+        LIMIT 1
+        """,
+    )
+    latest_aid = _safe_one(
+        conn,
+        """
+        SELECT summary, amount_cents, day
+        FROM mutual_aid_events
+        ORDER BY day DESC, id DESC
+        LIMIT 1
+        """,
+    )
+
+    headlines: list[str] = []
+    if hottest_grudge:
+        headlines.append(
+            f"Tension: {hottest_grudge['a_name']} holds a grudge ({hottest_grudge['grudge']:.0f}) against {hottest_grudge['b_name']}."
+        )
+    if top_mediator:
+        headlines.append(
+            f"Peacemaker: {top_mediator['mediator_name']} has brokered {top_mediator['truces_brokered']} truce(s)."
+        )
+    if top_alliance:
+        headlines.append(f"Alliance: {top_alliance['summary']}")
+    if latest_gossip:
+        headlines.append(f"Word around town: {latest_gossip['summary']}")
+    if latest_aid:
+        headlines.append(f"Kindness: {latest_aid['summary']}")
+
+    return {
+        "hottest_grudge": hottest_grudge,
+        "top_mediator": top_mediator,
+        "top_alliance": top_alliance,
+        "latest_gossip": latest_gossip,
+        "latest_aid": latest_aid,
+        "headlines": headlines,
+    }

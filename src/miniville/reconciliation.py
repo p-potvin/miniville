@@ -187,3 +187,71 @@ def reconciliation_summary(conn: sqlite3.Connection) -> dict[str, Any]:
         "total_grudge_reduced": round(float(stats["total_grudge_reduced"]), 1) if stats else 0.0,
         "recent": list_truces(conn, limit=15),
     }
+
+
+def maybe_cross_clique_summit(conn: sqlite3.Connection, day: int) -> dict[str, Any]:
+    """Cool up to 3 cross-clique grudge links for the hottest inter-clique rivalry."""
+    ensure_reconciliation_schema(conn)
+    try:
+        rivalry = conn.execute(
+            """
+            SELECT clique_a_id, clique_b_id, avg_grudge
+            FROM clique_rivalries
+            WHERE day = (SELECT MAX(day) FROM clique_rivalries)
+            ORDER BY avg_grudge DESC, grudge_edges DESC
+            LIMIT 1
+            """
+        ).fetchone()
+    except sqlite3.OperationalError:
+        return {"held": False, "reason": "no_rivalries_table", "cooled": 0}
+    if not rivalry:
+        return {"held": False, "reason": "no_rivalry", "cooled": 0}
+
+    ca, cb = int(rivalry["clique_a_id"]), int(rivalry["clique_b_id"])
+    links = conn.execute(
+        """
+        SELECT t.a_id, t.b_id, t.grudge
+        FROM trust_scores t
+        JOIN clique_members ma ON ma.agent_id = t.a_id AND ma.clique_id IN (?, ?)
+        JOIN clique_members mb ON mb.agent_id = t.b_id AND mb.clique_id IN (?, ?)
+        WHERE ma.clique_id != mb.clique_id AND t.grudge >= 5.0
+        ORDER BY t.grudge DESC
+        LIMIT 3
+        """,
+        (ca, cb, ca, cb),
+    ).fetchall()
+    if not links:
+        return {"held": False, "reason": "no_grudge_links", "cooled": 0}
+
+    cooled = 0
+    mediator = None
+    for row in links:
+        a_id, b_id = int(row["a_id"]), int(row["b_id"])
+        med = _find_mediator(conn, a_id, b_id)
+        if not med:
+            continue
+        mediator = med
+        trust_ledger.adjust_trust(
+            conn, a_id, b_id, day,
+            trust_delta=4.0, grudge_delta=-6.0, reason="summit_truce",
+        )
+        cooled += 1
+
+    if cooled == 0 or mediator is None:
+        return {"held": False, "reason": "no_mediator", "cooled": 0}
+
+    first_a, first_b = int(links[0]["a_id"]), int(links[0]["b_id"])
+    summary = f"{mediator['name']} chaired a cross-clique summit cooling {cooled} grudge link(s)."
+    conn.execute(
+        """
+        INSERT INTO reconciliation_truces (day, mediator_id, a_id, b_id, grudge_drop, summary)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (day, int(mediator["id"]), min(first_a, first_b), max(first_a, first_b), 6.0 * cooled, summary),
+    )
+    emit(
+        conn, day * TICKS_PER_DAY, "clique_summit_truce",
+        a=first_a, b=first_b, importance=NOTABLE,
+        mediator_id=int(mediator["id"]), cooled=cooled, summary=summary,
+    )
+    return {"held": True, "cooled": cooled, "summary": summary}

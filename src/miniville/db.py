@@ -1359,6 +1359,38 @@ CREATE TABLE IF NOT EXISTS household_alliances (
 );
 CREATE INDEX IF NOT EXISTS idx_household_alliances_day ON household_alliances(day DESC);
 
+CREATE TABLE IF NOT EXISTS mutual_aid_events (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    day          INTEGER NOT NULL,
+    helper_id    INTEGER NOT NULL REFERENCES agents(id),
+    recipient_id INTEGER NOT NULL REFERENCES agents(id),
+    amount_cents INTEGER NOT NULL,
+    summary      TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_mutual_aid_events_day ON mutual_aid_events(day DESC);
+
+CREATE TABLE IF NOT EXISTS clique_rivalries (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    day          INTEGER NOT NULL,
+    clique_a_id  INTEGER NOT NULL REFERENCES social_cliques(id),
+    clique_b_id  INTEGER NOT NULL REFERENCES social_cliques(id),
+    grudge_edges INTEGER NOT NULL DEFAULT 0,
+    avg_grudge   REAL NOT NULL DEFAULT 0.0,
+    summary      TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_clique_rivalries_day ON clique_rivalries(day DESC);
+
+CREATE TABLE IF NOT EXISTS social_health_log (
+    day                INTEGER PRIMARY KEY,
+    avg_trust          REAL NOT NULL,
+    avg_reliability    REAL NOT NULL,
+    grudge_ratio       REAL NOT NULL,
+    polarization_index REAL NOT NULL,
+    clique_count       INTEGER NOT NULL,
+    clique_coverage    REAL NOT NULL,
+    cohesion_score     REAL NOT NULL
+);
+
 """
 
 

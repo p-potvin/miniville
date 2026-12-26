@@ -865,6 +865,40 @@ def _safe_latest_alliance(conn: sqlite3.Connection) -> dict[str, Any] | None:
         return None
 
 
+def _safe_latest_mutual_aid(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import neighbor_aid
+        rows = neighbor_aid.list_mutual_aid(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_relation_storylines(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import relation_alerts
+        return relation_alerts.relation_storylines(conn)
+    except Exception:
+        return None
+
+
+def _safe_latest_clique_rivalry(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import clique_rivalry
+        rows = clique_rivalry.list_clique_rivalries(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_relation_health(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import relation_health
+        return relation_health.social_health_metrics(conn)
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -1668,6 +1702,10 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "gossip": _safe_latest_gossip(conn),
         "reconciliation": _safe_latest_truce(conn),
         "household_alliances": _safe_latest_alliance(conn),
+        "mutual_aid": _safe_latest_mutual_aid(conn),
+        "relation_storylines": _safe_relation_storylines(conn),
+        "clique_rivalries": _safe_latest_clique_rivalry(conn),
+        "relation_health": _safe_relation_health(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {

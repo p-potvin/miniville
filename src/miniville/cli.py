@@ -1688,8 +1688,14 @@ def cmd_relations(args) -> int:
     print(f"Trust Ledger : {tr['total_pairs']} pairs · avg trust {tr['avg_trust']} · {tr['active_grudges']} active grudges")
     print(f"Coalitions   : {co['total_cliques']} circles (largest: {co['largest_size']})")
     print(f"Gossip       : {gs['total_items']} items ({gs['positive_items']} pos / {gs['negative_items']} neg) · {gs['total_reach']} reach")
+    from . import neighbor_aid
+    ma = neighbor_aid.mutual_aid_summary(conn)
     print(f"Truces       : {rc['total_truces']} mediated ({rc['total_grudge_reduced']} grudge reduced)")
     print(f"HH Alliances : {hh['total_alliances']} cross-household alliances (strongest: {hh['strongest_links']} ties)")
+    from . import clique_rivalry
+    cr = clique_rivalry.clique_rivalry_summary(conn)
+    print(f"Mutual Aid   : {ma['total_transfers']} gifts (${ma['total_cents']/100:,.2f})")
+    print(f"Rivalries    : {cr['total_rivalries']} inter-clique pairs (peak grudge: {cr['peak_grudge']})")
     for cl in co["cliques"][:args.limit]:
         print(f"  - {cl['summary']}")
     return 0
@@ -1722,6 +1728,78 @@ def cmd_alliances(args) -> int:
     print(f"Cross-Household Alliances: {summ['total_alliances']} (strongest: {summ['strongest_links']} ties)")
     for r in household_ties.list_alliances(conn, limit=args.limit):
         print(f"  - {r['summary']}")
+    return 0
+
+
+def cmd_mutual_aid(args) -> int:
+    from . import neighbor_aid
+    conn = dbmod.connect(args.db)
+    summ = neighbor_aid.mutual_aid_summary(conn)
+    print(f"Mutual Aid Fund: {summ['total_transfers']} transfers · ${summ['total_cents']/100:,.2f}")
+    for r in neighbor_aid.list_mutual_aid(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_storylines(args) -> int:
+    from . import relation_alerts
+    conn = dbmod.connect(args.db)
+    st = relation_alerts.relation_storylines(conn)
+    print("Active Relational Storylines:")
+    for line in st["headlines"]:
+        print(f"  - {line}")
+    if not st["headlines"]:
+        print("  (none yet)")
+    return 0
+
+
+def cmd_clique_rivalries(args) -> int:
+    from . import clique_rivalry
+    conn = dbmod.connect(args.db)
+    summ = clique_rivalry.clique_rivalry_summary(conn)
+    print(f"Inter-Clique Rivalries: {summ['total_rivalries']} (peak grudge: {summ['peak_grudge']})")
+    for r in clique_rivalry.list_clique_rivalries(conn, limit=args.limit):
+        print(f"  - {r['summary']}")
+    return 0
+
+
+def cmd_relation_dossier(args) -> int:
+    from . import trust_profile
+    conn = dbmod.connect(args.db)
+    dos = trust_profile.resident_dossier(conn, args.agent_id, limit=args.limit)
+    if dos is None:
+        print(f"Agent {args.agent_id} not found.")
+        return 1
+    print(f"Dossier: {dos['agent']['name']} (standing {dos['agent']['standing']})")
+    print(f"  Circles: {', '.join(c['name'] for c in dos['cliques']) or 'none'}")
+    allies = ", ".join(f"{x['name']} ({x['trust']:.0f})" for x in dos["trusted_by_agent"]) or "none"
+    grudges = ", ".join(f"{x['direction']} {x['other_name']} ({x['grudge']:.0f})" for x in dos["active_grudges"]) or "none"
+    print(f"  Trusted allies: {allies}")
+    print(f"  Active grudges: {grudges}")
+    return 0
+
+
+def cmd_relation_health(args) -> int:
+    from . import relation_health, trust_history
+    conn = dbmod.connect(args.db)
+    m = relation_health.social_health_metrics(conn)
+    h = trust_history.history_summary(conn, limit=args.limit)
+    print(f"Social Health: cohesion {m['cohesion_score']}/100 · avg trust {m['avg_trust']} · grudges {m['grudge_pairs']} ({m['grudge_ratio']:.1%})")
+    print(f"  Cliques: {m['clique_count']} ({m['clique_coverage']:.1%} adult coverage) · Polarization: {m['polarization_index']}")
+    print(f"  DB rows: {m['table_rows']}")
+    print(f"  History: {h['days_recorded']} days logged (delta cohesion: {h['delta_cohesion']:+.1f})")
+    return 0
+
+
+def cmd_relation_export(args) -> int:
+    import json
+    from . import relation_export
+    conn = dbmod.connect(args.db)
+    if args.out:
+        dest = relation_export.write_relation_snapshot(conn, args.out, limit=args.limit)
+        print(f"Wrote relational snapshot to {dest}")
+    else:
+        print(json.dumps(relation_export.build_relation_snapshot(conn, limit=args.limit), indent=2))
     return 0
 
 
@@ -2178,6 +2256,31 @@ def main(argv=None) -> int:
     pall = sub.add_parser("alliances", help="Show cross-household alliances")
     pall.add_argument("--limit", type=int, default=12)
     pall.set_defaults(fn=cmd_alliances)
+
+    pma = sub.add_parser("mutual-aid", help="Show conserved mutual aid transfers")
+    pma.add_argument("--limit", type=int, default=15)
+    pma.set_defaults(fn=cmd_mutual_aid)
+
+    pst = sub.add_parser("storylines", help="Show emergent relational storylines digest")
+    pst.set_defaults(fn=cmd_storylines)
+
+    pcr = sub.add_parser("clique-rivalries", help="Show inter-clique tension & rivalry index")
+    pcr.add_argument("--limit", type=int, default=10)
+    pcr.set_defaults(fn=cmd_clique_rivalries)
+
+    pdos = sub.add_parser("relation-dossier", help="Show bounded relational dossier for a resident")
+    pdos.add_argument("agent_id", type=int)
+    pdos.add_argument("--limit", type=int, default=5)
+    pdos.set_defaults(fn=cmd_relation_dossier)
+
+    prh = sub.add_parser("relation-health", help="Show village social cohesion, polarization & DB row counts")
+    prh.add_argument("--limit", type=int, default=30)
+    prh.set_defaults(fn=cmd_relation_health)
+
+    prex = sub.add_parser("relation-export", help="Export compact bounded relational JSON snapshot")
+    prex.add_argument("--out", default="", help="Optional output file path")
+    prex.add_argument("--limit", type=int, default=20)
+    prex.set_defaults(fn=cmd_relation_export)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
