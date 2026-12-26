@@ -1283,6 +1283,60 @@ CREATE TABLE IF NOT EXISTS trivia_nights (
 );
 CREATE INDEX IF NOT EXISTS idx_trivia_nights_day ON trivia_nights(day DESC);
 
+CREATE TABLE IF NOT EXISTS social_introductions (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    day             INTEGER NOT NULL,
+    introducer_id   INTEGER NOT NULL REFERENCES agents(id),
+    a_id            INTEGER NOT NULL REFERENCES agents(id),
+    b_id            INTEGER NOT NULL REFERENCES agents(id),
+    affinity_delta  REAL NOT NULL DEFAULT 0,
+    summary         TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_social_intros_day ON social_introductions(day DESC);
+CREATE INDEX IF NOT EXISTS idx_relationships_affinity ON relationships(a_id, affinity DESC);
+
+CREATE TABLE IF NOT EXISTS trust_scores (
+    a_id             INTEGER NOT NULL REFERENCES agents(id),
+    b_id             INTEGER NOT NULL REFERENCES agents(id),
+    trust            REAL NOT NULL DEFAULT 50.0,
+    reliability      REAL NOT NULL DEFAULT 50.0,
+    grudge           REAL NOT NULL DEFAULT 0.0,
+    last_updated_day INTEGER NOT NULL DEFAULT 0,
+    reason           TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (a_id, b_id)
+);
+CREATE INDEX IF NOT EXISTS idx_trust_scores_grudge ON trust_scores(grudge DESC);
+CREATE INDEX IF NOT EXISTS idx_trust_scores_trust ON trust_scores(trust DESC);
+
+CREATE TABLE IF NOT EXISTS social_cliques (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    day          INTEGER NOT NULL,
+    name         TEXT NOT NULL,
+    size         INTEGER NOT NULL,
+    avg_affinity REAL NOT NULL DEFAULT 0.0,
+    avg_trust    REAL NOT NULL DEFAULT 50.0,
+    summary      TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS clique_members (
+    clique_id INTEGER NOT NULL REFERENCES social_cliques(id) ON DELETE CASCADE,
+    agent_id  INTEGER NOT NULL REFERENCES agents(id),
+    PRIMARY KEY (clique_id, agent_id)
+);
+CREATE INDEX IF NOT EXISTS idx_social_cliques_day ON social_cliques(day DESC);
+
+CREATE TABLE IF NOT EXISTS gossip_items (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    day         INTEGER NOT NULL,
+    source_id   INTEGER NOT NULL REFERENCES agents(id),
+    subject_id  INTEGER NOT NULL REFERENCES agents(id),
+    clique_id   INTEGER REFERENCES social_cliques(id),
+    sentiment   TEXT NOT NULL,
+    reach_count INTEGER NOT NULL DEFAULT 0,
+    trust_delta REAL NOT NULL DEFAULT 0.0,
+    summary     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_gossip_items_day ON gossip_items(day DESC);
+
 """
 
 

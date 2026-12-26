@@ -18,6 +18,10 @@ from . import (
     vinyl_swap,
     stargazing,
     trivia_night,
+    social_graph,
+    trust_ledger,
+    coalitions,
+    gossip,
     birding,
     botany,
     ceramics,
@@ -200,6 +204,10 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["vinyl_swap"] = vinyl_swap.daily_vinyl_swap(conn, day_of(tick), seed)
     stats["stargazing"] = stargazing.daily_stargazing(conn, day_of(tick), seed)
     stats["trivia_night"] = trivia_night.daily_trivia_night(conn, day_of(tick), seed)
+    stats["social_graph"] = social_graph.daily_introductions(conn, day_of(tick), seed)
+    stats["trust_ledger"] = trust_ledger.daily_trust_sync(conn, day_of(tick), seed)
+    stats["coalitions"] = coalitions.recompute_coalitions(conn, day_of(tick), seed)
+    stats["gossip"] = gossip.daily_gossip_ripple(conn, day_of(tick), seed)
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)

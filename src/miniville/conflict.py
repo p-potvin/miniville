@@ -29,6 +29,7 @@ import sqlite3
 from .events import HISTORIC, MAJOR, NOTABLE, emit
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 RIVAL_AFFINITY = -20.0       # below this the town calls it a rivalry
 SLANDER_P_DAY = 0.02         # chance a rival speaks up on a given day
@@ -114,6 +115,9 @@ def slanders(conn: sqlite3.Connection, tick: int, seed: str) -> int:
         conn.execute(
             "UPDATE agents SET standing = MAX(-100, COALESCE(standing,0) - ?) WHERE id=?",
             (bite, target))
+        trust_ledger.adjust_trust(conn, target, speaker, day,
+                                  trust_delta=-8.0, reliability_delta=-4.0,
+                                  grudge_delta=6.0 + min(4.0, bite), reason="slander")
         emit(conn, tick, "town_event", a=speaker, b=target, importance=MAJOR,
              text=f"{by.get(speaker, 'someone')} has been telling people about "
                   f"{by.get(target, 'someone')}", tag="slander",
