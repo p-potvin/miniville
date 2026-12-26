@@ -28,6 +28,7 @@ from .individual import _parse_json_dict, _parse_json_list, clear_cache, profile
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import TICKS_PER_DAY, day_of
+from . import trust_ledger
 
 TARGET_LESSONS = 5
 P_DAILY_LESSON = 0.40
@@ -398,6 +399,8 @@ def step_mentorships(conn: sqlite3.Connection, tick: int,
                WHERE agent_id IN (?, ?)""",
             (aid, mid),
         )
+        trust_ledger.adjust_trust(conn, aid, mid, day, trust_delta=2.0, reliability_delta=2.0, reason="mentorship_lesson")
+        trust_ledger.adjust_trust(conn, mid, aid, day, trust_delta=1.5, reliability_delta=2.0, reason="mentorship_lesson")
         lessons_n += 1
 
         if new_lessons >= target:
@@ -418,6 +421,8 @@ def step_mentorships(conn: sqlite3.Connection, tick: int,
             remember(conn, mid, tick,
                      f"{m['app_name']} graduated from my mentorship in {craft}!",
                      kind="reflection", importance=4)
+            trust_ledger.adjust_trust(conn, aid, mid, day, trust_delta=6.0, reliability_delta=5.0, grudge_delta=-3.0, reason="mentorship_graduated")
+            trust_ledger.adjust_trust(conn, mid, aid, day, trust_delta=5.0, reliability_delta=6.0, grudge_delta=-3.0, reason="mentorship_graduated")
             graduated_n += 1
         else:
             conn.execute(
