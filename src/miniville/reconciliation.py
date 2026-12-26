@@ -1,0 +1,189 @@
+"""Mediator-Brokered Reconciliation & Truces (v1.12).
+
+Counterbalances rivalries and negative gossip with bounded peace-making:
+when two residents carry an active grudge (`grudge >= 15.0`) and share a
+trusted mutual connection (`trust >= 60.0` toward both), the mediator can
+broker a truce—cutting both sides' grudge, restoring trust, gently warming
+their `relationships.affinity`, and recording the outcome in SQLite.
+
+All queries are indexed and strictly capped (`<= 6` truces/day, O(1) RAM).
+"""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+from .events import NOTABLE, emit
+from .timekeeper import TICKS_PER_DAY
+from . import trust_ledger
+
+MIN_GRUDGE_FOR_TRUCE = 15.0
+MIN_MEDIATOR_TRUST = 60.0
+MAX_TRUCES_PER_DAY = 6
+TRUCE_GRUDGE_DROP = -10.0
+TRUCE_TRUST_LIFT = 6.0
+TRUCE_AFFINITY_LIFT = 8.0
+
+
+def ensure_reconciliation_schema(conn: sqlite3.Connection) -> None:
+    """Create the `reconciliation_truces` table and index if absent."""
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS reconciliation_truces (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            day         INTEGER NOT NULL,
+            mediator_id INTEGER NOT NULL REFERENCES agents(id),
+            a_id        INTEGER NOT NULL REFERENCES agents(id),
+            b_id        INTEGER NOT NULL REFERENCES agents(id),
+            grudge_drop REAL NOT NULL DEFAULT 0.0,
+            summary     TEXT NOT NULL DEFAULT ''
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_reconciliation_truces_day ON reconciliation_truces(day DESC)"
+    )
+
+
+def _find_mediator(conn: sqlite3.Connection, a_id: int, b_id: int) -> dict[str, Any] | None:
+    """Find a living resident trusted highly (`>= 60`) by both `a_id` and `b_id`."""
+    row = conn.execute(
+        """
+        SELECT ag.id, ag.name, (t1.trust + t2.trust) / 2.0 AS combined_trust
+        FROM trust_scores t1
+        JOIN trust_scores t2
+          ON t1.b_id = t2.b_id
+        JOIN agents ag
+          ON ag.id = t1.b_id AND ag.alive = 1 AND ag.is_child = 0
+        WHERE t1.a_id = ?
+          AND t2.a_id = ?
+          AND t1.trust >= ?
+          AND t2.trust >= ?
+          AND t1.b_id NOT IN (?, ?)
+        ORDER BY combined_trust DESC
+        LIMIT 1
+        """,
+        (a_id, b_id, MIN_MEDIATOR_TRUST, MIN_MEDIATOR_TRUST, a_id, b_id),
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def daily_reconciliations(conn: sqlite3.Connection, day: int, seed: str = "") -> dict[str, Any]:
+    """Broker up to `MAX_TRUCES_PER_DAY` reconciliations for active grudges."""
+    ensure_reconciliation_schema(conn)
+    if conn.execute("SELECT id FROM reconciliation_truces WHERE day = ? LIMIT 1", (day,)).fetchone():
+        return {"held": False, "reason": "already_run", "truces": 0}
+
+    try:
+        grudges = conn.execute(
+            """
+            SELECT a_id, b_id, grudge
+            FROM trust_scores
+            WHERE grudge >= ?
+            ORDER BY grudge DESC
+            LIMIT 25
+            """,
+            (MIN_GRUDGE_FOR_TRUCE,),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return {"held": False, "reason": "no_trust_table", "truces": 0}
+
+    if not grudges:
+        return {"held": False, "reason": "no_grudges", "truces": 0}
+
+    seen_pairs: set[tuple[int, int]] = set()
+    created = 0
+
+    for row in grudges:
+        if created >= MAX_TRUCES_PER_DAY:
+            break
+        a_id, b_id = int(row["a_id"]), int(row["b_id"])
+        lo, hi = (a_id, b_id) if a_id < b_id else (b_id, a_id)
+        if (lo, hi) in seen_pairs:
+            continue
+        seen_pairs.add((lo, hi))
+
+        mediator = _find_mediator(conn, a_id, b_id)
+        if not mediator:
+            continue
+
+        trust_ledger.adjust_trust(
+            conn, a_id, b_id, day,
+            trust_delta=TRUCE_TRUST_LIFT, grudge_delta=TRUCE_GRUDGE_DROP, reason="truce_mediated",
+        )
+        trust_ledger.adjust_trust(
+            conn, b_id, a_id, day,
+            trust_delta=TRUCE_TRUST_LIFT, grudge_delta=TRUCE_GRUDGE_DROP, reason="truce_mediated",
+        )
+        conn.execute(
+            """
+            UPDATE relationships
+            SET affinity = MIN(100.0, affinity + ?),
+                last_met_tick = ?
+            WHERE a_id = ? AND b_id = ?
+            """,
+            (TRUCE_AFFINITY_LIFT, day * TICKS_PER_DAY, lo, hi),
+        )
+
+        names = {
+            int(r["id"]): str(r["name"])
+            for r in conn.execute(
+                "SELECT id, name FROM agents WHERE id IN (?, ?)", (lo, hi)
+            ).fetchall()
+        }
+        summary = (
+            f"{mediator['name']} mediated a truce between "
+            f"{names.get(lo, 'someone')} and {names.get(hi, 'someone')}."
+        )
+        conn.execute(
+            """
+            INSERT INTO reconciliation_truces
+                (day, mediator_id, a_id, b_id, grudge_drop, summary)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (day, int(mediator["id"]), lo, hi, abs(TRUCE_GRUDGE_DROP), summary),
+        )
+        emit(
+            conn, day * TICKS_PER_DAY, "reconciliation_truce",
+            a=lo, b=hi, importance=NOTABLE,
+            mediator_id=int(mediator["id"]), summary=summary,
+        )
+        created += 1
+
+    return {"held": created > 0, "truces": created}
+
+
+def list_truces(conn: sqlite3.Connection, limit: int = 20) -> list[dict[str, Any]]:
+    ensure_reconciliation_schema(conn)
+    rows = conn.execute(
+        """
+        SELECT r.*,
+               m.name AS mediator_name,
+               a.name AS a_name,
+               b.name AS b_name
+        FROM reconciliation_truces r
+        LEFT JOIN agents m ON m.id = r.mediator_id
+        LEFT JOIN agents a ON a.id = r.a_id
+        LEFT JOIN agents b ON b.id = r.b_id
+        ORDER BY r.day DESC, r.id DESC
+        LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def reconciliation_summary(conn: sqlite3.Connection) -> dict[str, Any]:
+    ensure_reconciliation_schema(conn)
+    stats = conn.execute(
+        """
+        SELECT COUNT(*) AS total_truces,
+               COALESCE(SUM(grudge_drop), 0.0) AS total_grudge_reduced
+        FROM reconciliation_truces
+        """
+    ).fetchone()
+    return {
+        "total_truces": int(stats["total_truces"]) if stats else 0,
+        "total_grudge_reduced": round(float(stats["total_grudge_reduced"]), 1) if stats else 0.0,
+        "recent": list_truces(conn, limit=15),
+    }

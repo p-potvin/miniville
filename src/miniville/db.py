@@ -1337,6 +1337,28 @@ CREATE TABLE IF NOT EXISTS gossip_items (
 );
 CREATE INDEX IF NOT EXISTS idx_gossip_items_day ON gossip_items(day DESC);
 
+CREATE TABLE IF NOT EXISTS reconciliation_truces (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    day         INTEGER NOT NULL,
+    mediator_id INTEGER NOT NULL REFERENCES agents(id),
+    a_id        INTEGER NOT NULL REFERENCES agents(id),
+    b_id        INTEGER NOT NULL REFERENCES agents(id),
+    grudge_drop REAL NOT NULL DEFAULT 0.0,
+    summary     TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_reconciliation_truces_day ON reconciliation_truces(day DESC);
+
+CREATE TABLE IF NOT EXISTS household_alliances (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    day          INTEGER NOT NULL,
+    hh_a_id      INTEGER NOT NULL REFERENCES households(id),
+    hh_b_id      INTEGER NOT NULL REFERENCES households(id),
+    bridge_links INTEGER NOT NULL DEFAULT 0,
+    avg_affinity REAL NOT NULL DEFAULT 0.0,
+    summary      TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_household_alliances_day ON household_alliances(day DESC);
+
 """
 
 

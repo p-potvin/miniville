@@ -1676,16 +1676,20 @@ def cmd_community_calendar(args) -> int:
 
 
 def cmd_relations(args) -> int:
-    from . import coalitions, gossip, social_graph, trust_ledger
+    from . import coalitions, gossip, household_ties, reconciliation, social_graph, trust_ledger
     conn = dbmod.connect(args.db)
     sg = social_graph.social_graph_summary(conn)
     tr = trust_ledger.trust_summary(conn)
     co = coalitions.coalitions_summary(conn)
     gs = gossip.gossip_summary(conn)
+    rc = reconciliation.reconciliation_summary(conn)
+    hh = household_ties.household_cohesion_summary(conn)
     print(f"Social Graph : {sg['total_edges']} edges · {sg['total_introductions']} mutual introductions")
     print(f"Trust Ledger : {tr['total_pairs']} pairs · avg trust {tr['avg_trust']} · {tr['active_grudges']} active grudges")
     print(f"Coalitions   : {co['total_cliques']} circles (largest: {co['largest_size']})")
     print(f"Gossip       : {gs['total_items']} items ({gs['positive_items']} pos / {gs['negative_items']} neg) · {gs['total_reach']} reach")
+    print(f"Truces       : {rc['total_truces']} mediated ({rc['total_grudge_reduced']} grudge reduced)")
+    print(f"HH Alliances : {hh['total_alliances']} cross-household alliances (strongest: {hh['strongest_links']} ties)")
     for cl in co["cliques"][:args.limit]:
         print(f"  - {cl['summary']}")
     return 0
@@ -1698,6 +1702,26 @@ def cmd_gossip(args) -> int:
     print(f"Clique Gossip: {summ['total_items']} items ({summ['positive_items']} pos / {summ['negative_items']} neg) · {summ['total_reach']} reach")
     for r in gossip.list_gossip(conn, limit=args.limit):
         print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_reconciliation(args) -> int:
+    from . import reconciliation
+    conn = dbmod.connect(args.db)
+    summ = reconciliation.reconciliation_summary(conn)
+    print(f"Reconciliation Truces: {summ['total_truces']} · {summ['total_grudge_reduced']} grudge reduced")
+    for r in reconciliation.list_truces(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_alliances(args) -> int:
+    from . import household_ties
+    conn = dbmod.connect(args.db)
+    summ = household_ties.household_cohesion_summary(conn)
+    print(f"Cross-Household Alliances: {summ['total_alliances']} (strongest: {summ['strongest_links']} ties)")
+    for r in household_ties.list_alliances(conn, limit=args.limit):
+        print(f"  - {r['summary']}")
     return 0
 
 
@@ -2146,6 +2170,14 @@ def main(argv=None) -> int:
     pgos = sub.add_parser("gossip", help="Show bounded clique gossip & reputation ripples")
     pgos.add_argument("--limit", type=int, default=15)
     pgos.set_defaults(fn=cmd_gossip)
+
+    prec = sub.add_parser("reconciliation", help="Show mediator-brokered reconciliation truces")
+    prec.add_argument("--limit", type=int, default=15)
+    prec.set_defaults(fn=cmd_reconciliation)
+
+    pall = sub.add_parser("alliances", help="Show cross-household alliances")
+    pall.add_argument("--limit", type=int, default=12)
+    pall.set_defaults(fn=cmd_alliances)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

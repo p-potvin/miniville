@@ -8,6 +8,7 @@ from .events import MINOR, NOTABLE, TRIVIAL, emit
 from .favors import maybe_affair, maybe_ask_favor, maybe_repay_debt
 from .life import dating_arc_check, romance_allowed
 from .rng import rng_for
+from . import trust_ledger
 from .seasons import holiday_for
 
 REL_THRESHOLDS = [
@@ -158,6 +159,18 @@ def interact(conn: sqlite3.Connection, a: sqlite3.Row, b: sqlite3.Row,
     if new_label != label:
         emit(conn, tick, "relationship", place_id=place_id, a=a["id"], b=b["id"],
              importance=NOTABLE, label=new_label, was=label)
+
+    # Low-overhead trust ledger updates only on meaningful tones/milestones
+    day = tick // 48
+    if tone == "delightful":
+        trust_ledger.adjust_trust(conn, a["id"], b["id"], day, trust_delta=1.5, grudge_delta=-0.5, reason="encounter_delightful")
+        trust_ledger.adjust_trust(conn, b["id"], a["id"], day, trust_delta=1.5, grudge_delta=-0.5, reason="encounter_delightful")
+    elif tone == "hostile":
+        trust_ledger.adjust_trust(conn, a["id"], b["id"], day, trust_delta=-3.0, grudge_delta=2.5, reason="encounter_hostile")
+        trust_ledger.adjust_trust(conn, b["id"], a["id"], day, trust_delta=-3.0, grudge_delta=2.5, reason="encounter_hostile")
+    elif new_label != label and new_label == "friend":
+        trust_ledger.adjust_trust(conn, a["id"], b["id"], day, trust_delta=3.0, reliability_delta=1.5, reason="became_friend")
+        trust_ledger.adjust_trust(conn, b["id"], a["id"], day, trust_delta=3.0, reliability_delta=1.5, reason="became_friend")
         # coworkers who click at work become work buddies (visible in chronicle)
         if (new_label == "friend" and place_id is not None
                 and a["work_place_id"] is not None
