@@ -1359,6 +1359,16 @@ CREATE TABLE IF NOT EXISTS household_alliances (
 );
 CREATE INDEX IF NOT EXISTS idx_household_alliances_day ON household_alliances(day DESC);
 
+CREATE TABLE IF NOT EXISTS mutual_aid_events (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    day          INTEGER NOT NULL,
+    helper_id    INTEGER NOT NULL REFERENCES agents(id),
+    recipient_id INTEGER NOT NULL REFERENCES agents(id),
+    amount_cents INTEGER NOT NULL,
+    summary      TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_mutual_aid_events_day ON mutual_aid_events(day DESC);
+
 """
 
 

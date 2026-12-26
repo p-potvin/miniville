@@ -1688,8 +1688,11 @@ def cmd_relations(args) -> int:
     print(f"Trust Ledger : {tr['total_pairs']} pairs · avg trust {tr['avg_trust']} · {tr['active_grudges']} active grudges")
     print(f"Coalitions   : {co['total_cliques']} circles (largest: {co['largest_size']})")
     print(f"Gossip       : {gs['total_items']} items ({gs['positive_items']} pos / {gs['negative_items']} neg) · {gs['total_reach']} reach")
+    from . import neighbor_aid
+    ma = neighbor_aid.mutual_aid_summary(conn)
     print(f"Truces       : {rc['total_truces']} mediated ({rc['total_grudge_reduced']} grudge reduced)")
     print(f"HH Alliances : {hh['total_alliances']} cross-household alliances (strongest: {hh['strongest_links']} ties)")
+    print(f"Mutual Aid   : {ma['total_transfers']} gifts (${ma['total_cents']/100:,.2f})")
     for cl in co["cliques"][:args.limit]:
         print(f"  - {cl['summary']}")
     return 0
@@ -1722,6 +1725,28 @@ def cmd_alliances(args) -> int:
     print(f"Cross-Household Alliances: {summ['total_alliances']} (strongest: {summ['strongest_links']} ties)")
     for r in household_ties.list_alliances(conn, limit=args.limit):
         print(f"  - {r['summary']}")
+    return 0
+
+
+def cmd_mutual_aid(args) -> int:
+    from . import neighbor_aid
+    conn = dbmod.connect(args.db)
+    summ = neighbor_aid.mutual_aid_summary(conn)
+    print(f"Mutual Aid Fund: {summ['total_transfers']} transfers · ${summ['total_cents']/100:,.2f}")
+    for r in neighbor_aid.list_mutual_aid(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_storylines(args) -> int:
+    from . import relation_alerts
+    conn = dbmod.connect(args.db)
+    st = relation_alerts.relation_storylines(conn)
+    print("Active Relational Storylines:")
+    for line in st["headlines"]:
+        print(f"  - {line}")
+    if not st["headlines"]:
+        print("  (none yet)")
     return 0
 
 
@@ -2178,6 +2203,13 @@ def main(argv=None) -> int:
     pall = sub.add_parser("alliances", help="Show cross-household alliances")
     pall.add_argument("--limit", type=int, default=12)
     pall.set_defaults(fn=cmd_alliances)
+
+    pma = sub.add_parser("mutual-aid", help="Show conserved mutual aid transfers")
+    pma.add_argument("--limit", type=int, default=15)
+    pma.set_defaults(fn=cmd_mutual_aid)
+
+    pst = sub.add_parser("storylines", help="Show emergent relational storylines digest")
+    pst.set_defaults(fn=cmd_storylines)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

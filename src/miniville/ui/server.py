@@ -1426,11 +1426,32 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/mutual-aid")
+    def mutual_aid_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import neighbor_aid
+            summ = neighbor_aid.mutual_aid_summary(c)
+            if limit != 15:
+                summ["recent"] = neighbor_aid.list_mutual_aid(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/relations/storylines")
+    def relation_storylines_view():
+        c = conn()
+        try:
+            from .. import relation_alerts
+            return relation_alerts.relation_storylines(c)
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
         try:
-            from .. import coalitions, gossip, household_ties, reconciliation, social_graph, trust_ledger
+            from .. import coalitions, gossip, household_ties, neighbor_aid, reconciliation, relation_alerts, social_graph, trust_ledger
             return {
                 "social_graph": social_graph.social_graph_summary(c),
                 "trust": trust_ledger.trust_summary(c),
@@ -1438,6 +1459,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "gossip": gossip.gossip_summary(c),
                 "reconciliation": reconciliation.reconciliation_summary(c),
                 "household_alliances": household_ties.household_cohesion_summary(c),
+                "mutual_aid": neighbor_aid.mutual_aid_summary(c),
+                "storylines": relation_alerts.relation_storylines(c),
             }
         finally:
             c.close()
