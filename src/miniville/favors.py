@@ -16,6 +16,8 @@ import sqlite3
 from .db import get_meta
 from .events import MAJOR, MINOR, NOTABLE, emit
 from .rng import rng_for
+from .timekeeper import day_of
+from . import trust_ledger
 
 P_FAVOR_ASK = 0.08
 P_REPAY = 0.35
@@ -66,9 +68,13 @@ def maybe_ask_favor(conn: sqlite3.Connection, a: sqlite3.Row, b: sqlite3.Row,
         emit(conn, tick, "favor", place_id=place_id, a=target["id"], b=asker["id"],
              importance=MINOR, favor=kind)
         _aff(conn, target["id"], 2)
+        trust_ledger.adjust_trust(conn, asker["id"], target["id"], day_of(tick),
+                                  trust_delta=3.0, reliability_delta=2.0, reason=f"favor_accepted:{kind}")
     else:
         emit(conn, tick, "favor", place_id=place_id, a=asker["id"], b=target["id"],
              importance=MINOR, favor=kind, declined=True)
+        trust_ledger.adjust_trust(conn, asker["id"], target["id"], day_of(tick),
+                                  trust_delta=-1.5, grudge_delta=1.0, reason=f"favor_declined:{kind}")
 
 
 def maybe_repay_debt(conn: sqlite3.Connection, a_id: int, b_id: int,
@@ -88,6 +94,9 @@ def maybe_repay_debt(conn: sqlite3.Connection, a_id: int, b_id: int,
             emit(conn, tick, "favor_repaid", place_id=place_id,
                  a=debtor, b=creditor, importance=MINOR, favor=debt["kind"])
             _aff(conn, creditor, 3)
+            trust_ledger.adjust_trust(conn, creditor, debtor, day_of(tick),
+                                      trust_delta=5.0, reliability_delta=6.0,
+                                      grudge_delta=-2.0, reason=f"favor_repaid:{debt['kind']}")
 
 
 def _spouse_of(conn: sqlite3.Connection, agent_id: int) -> int | None:
