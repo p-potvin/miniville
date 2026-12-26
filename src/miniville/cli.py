@@ -1692,7 +1692,10 @@ def cmd_relations(args) -> int:
     ma = neighbor_aid.mutual_aid_summary(conn)
     print(f"Truces       : {rc['total_truces']} mediated ({rc['total_grudge_reduced']} grudge reduced)")
     print(f"HH Alliances : {hh['total_alliances']} cross-household alliances (strongest: {hh['strongest_links']} ties)")
+    from . import clique_rivalry
+    cr = clique_rivalry.clique_rivalry_summary(conn)
     print(f"Mutual Aid   : {ma['total_transfers']} gifts (${ma['total_cents']/100:,.2f})")
+    print(f"Rivalries    : {cr['total_rivalries']} inter-clique pairs (peak grudge: {cr['peak_grudge']})")
     for cl in co["cliques"][:args.limit]:
         print(f"  - {cl['summary']}")
     return 0
@@ -1747,6 +1750,32 @@ def cmd_storylines(args) -> int:
         print(f"  - {line}")
     if not st["headlines"]:
         print("  (none yet)")
+    return 0
+
+
+def cmd_clique_rivalries(args) -> int:
+    from . import clique_rivalry
+    conn = dbmod.connect(args.db)
+    summ = clique_rivalry.clique_rivalry_summary(conn)
+    print(f"Inter-Clique Rivalries: {summ['total_rivalries']} (peak grudge: {summ['peak_grudge']})")
+    for r in clique_rivalry.list_clique_rivalries(conn, limit=args.limit):
+        print(f"  - {r['summary']}")
+    return 0
+
+
+def cmd_relation_dossier(args) -> int:
+    from . import trust_profile
+    conn = dbmod.connect(args.db)
+    dos = trust_profile.resident_dossier(conn, args.agent_id, limit=args.limit)
+    if dos is None:
+        print(f"Agent {args.agent_id} not found.")
+        return 1
+    print(f"Dossier: {dos['agent']['name']} (standing {dos['agent']['standing']})")
+    print(f"  Circles: {', '.join(c['name'] for c in dos['cliques']) or 'none'}")
+    allies = ", ".join(f"{x['name']} ({x['trust']:.0f})" for x in dos["trusted_by_agent"]) or "none"
+    grudges = ", ".join(f"{x['direction']} {x['other_name']} ({x['grudge']:.0f})" for x in dos["active_grudges"]) or "none"
+    print(f"  Trusted allies: {allies}")
+    print(f"  Active grudges: {grudges}")
     return 0
 
 
@@ -2210,6 +2239,15 @@ def main(argv=None) -> int:
 
     pst = sub.add_parser("storylines", help="Show emergent relational storylines digest")
     pst.set_defaults(fn=cmd_storylines)
+
+    pcr = sub.add_parser("clique-rivalries", help="Show inter-clique tension & rivalry index")
+    pcr.add_argument("--limit", type=int, default=10)
+    pcr.set_defaults(fn=cmd_clique_rivalries)
+
+    pdos = sub.add_parser("relation-dossier", help="Show bounded relational dossier for a resident")
+    pdos.add_argument("agent_id", type=int)
+    pdos.add_argument("--limit", type=int, default=5)
+    pdos.set_defaults(fn=cmd_relation_dossier)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

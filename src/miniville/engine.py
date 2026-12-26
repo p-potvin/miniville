@@ -26,6 +26,8 @@ from . import (
     household_ties,
     reputation_bridge,
     neighbor_aid,
+    clique_rivalry,
+    relation_prune,
     birding,
     botany,
     ceramics,
@@ -216,6 +218,8 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["household_alliances"] = household_ties.recompute_alliances(conn, day_of(tick), seed)
     stats["reputation_bridge"] = reputation_bridge.daily_reputation_sync(conn, day_of(tick), seed)
     stats["mutual_aid"] = neighbor_aid.daily_mutual_aid(conn, day_of(tick), seed)
+    stats["clique_rivalries"] = clique_rivalry.recompute_clique_rivalries(conn, day_of(tick), seed)
+    stats["relation_prune"] = relation_prune.prune_relations(conn, day_of(tick))
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)
     stats["life_events"] = daily_life_lottery(conn, tick, seed)

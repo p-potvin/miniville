@@ -1447,11 +1447,35 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/clique-rivalries")
+    def clique_rivalries_view(limit: int = Query(10, le=50)):
+        c = conn()
+        try:
+            from .. import clique_rivalry
+            summ = clique_rivalry.clique_rivalry_summary(c)
+            summ["rivalries"] = clique_rivalry.list_clique_rivalries(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/relations/agent/{agent_id}")
+    def relation_dossier_view(agent_id: int, limit: int = Query(5, le=20)):
+        c = conn()
+        try:
+            from .. import trust_profile
+            dos = trust_profile.resident_dossier(c, agent_id, limit=limit)
+            if dos is None:
+                from fastapi import HTTPException
+                raise HTTPException(status_code=404, detail="Agent not found")
+            return dos
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
         try:
-            from .. import coalitions, gossip, household_ties, neighbor_aid, reconciliation, relation_alerts, social_graph, trust_ledger
+            from .. import clique_rivalry, coalitions, gossip, household_ties, neighbor_aid, reconciliation, relation_alerts, social_graph, trust_ledger
             return {
                 "social_graph": social_graph.social_graph_summary(c),
                 "trust": trust_ledger.trust_summary(c),
@@ -1461,6 +1485,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
                 "household_alliances": household_ties.household_cohesion_summary(c),
                 "mutual_aid": neighbor_aid.mutual_aid_summary(c),
                 "storylines": relation_alerts.relation_storylines(c),
+                "clique_rivalries": clique_rivalry.clique_rivalry_summary(c),
             }
         finally:
             c.close()
