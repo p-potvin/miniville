@@ -26,6 +26,7 @@ from .events import MINOR, emit
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 TREATMENT_TICK_REDUCTION = 18
 
@@ -140,6 +141,14 @@ def hospital_rounds(conn: sqlite3.Connection, tick: int,
                  affinity = MIN(100.0, relationships.affinity + 5.0),
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
+        )
+        trust_ledger.adjust_trust(
+            conn, pid, did, day=day,
+            trust_delta=3.0, reliability_delta=2.5, reason="clinic_care",
+        )
+        trust_ledger.adjust_trust(
+            conn, did, pid, day=day,
+            trust_delta=1.5, reason="clinic_care",
         )
         emit(conn, tick, "life_event", place_id=hid, a=did, b=pid,
              importance=MINOR,
