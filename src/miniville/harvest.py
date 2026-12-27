@@ -24,6 +24,7 @@ from .memory import remember
 from .rng import rng_for
 from .seasons import season_of
 from .timekeeper import day_of
+from . import trust_ledger
 
 COOP_BOX_MIN_CENTS = 1_400   # $14
 COOP_BOX_MAX_CENTS = 2_800   # $28
@@ -182,6 +183,11 @@ def run_coop_day(conn: sqlite3.Connection, tick: int,
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
         )
+        for x, y in ((gid, rid), (rid, gid)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day_of(tick),
+                trust_delta=2.0, reliability_delta=1.5, reason="harvest_share",
+            )
         text = f"shared {produce} with {rec['name']} from the {season} harvest pantry"
         emit(conn, tick, "life_event", place_id=venue_id, a=gid, b=rid,
              importance=MINOR, text=text, tag="harvest_basket_shared",
