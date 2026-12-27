@@ -2004,6 +2004,22 @@ def cmd_relation_leaderboard(args) -> int:
     return 0
 
 
+def cmd_relation_dyads(args) -> int:
+    from . import trust_dyads
+    conn = dbmod.connect(args.db)
+    res = trust_dyads.top_mutual_dyads(conn, limit=args.limit)
+    if not res["strongest_bonds"] and not res["hottest_rivalries"]:
+        print("No mutual trust_scores pairs recorded yet.")
+        return 0
+    print(f"Strongest Mutual Bonds (limit {args.limit}):")
+    for r in res["strongest_bonds"]:
+        print(f"  - {r['a_name']} <-> {r['b_name']}: trust={r['mutual_trust']:>5.1f} rel={r['mutual_reliability']:>5.1f}")
+    print(f"Hottest Mutual Rivalries (limit {args.limit}):")
+    for r in res["hottest_rivalries"]:
+        print(f"  - {r['a_name']} <-> {r['b_name']}: grudge={r['mutual_grudge']:>5.1f} trust={r['mutual_trust']:>5.1f}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2552,6 +2568,10 @@ def main(argv=None) -> int:
     prl = sub.add_parser("relation-leaderboard", help="Show most-trusted and highest-grudge residents")
     prl.add_argument("--limit", type=int, default=10)
     prl.set_defaults(fn=cmd_relation_leaderboard)
+
+    prd_dyads = sub.add_parser("relation-dyads", help="Show strongest mutual bonds and hottest rivalries")
+    prd_dyads.add_argument("--limit", type=int, default=10)
+    prd_dyads.set_defaults(fn=cmd_relation_dyads)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
