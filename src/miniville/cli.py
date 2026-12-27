@@ -1859,6 +1859,16 @@ def cmd_relation_digest(args) -> int:
     return 0
 
 
+def cmd_trust_asymmetries(args) -> int:
+    from . import trust_reciprocity
+    conn = dbmod.connect(args.db)
+    gaps = trust_reciprocity.find_trust_asymmetries(conn, limit=args.limit)
+    print(f"Trust Asymmetries ({len(gaps)}):")
+    for g in gaps:
+        print(f"  - {g['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2359,6 +2369,10 @@ def main(argv=None) -> int:
 
     prd = sub.add_parser("relation-digest", help="Print unified relational health & storylines digest")
     prd.set_defaults(fn=cmd_relation_digest)
+
+    pta = sub.add_parser("trust-asymmetries", help="Show sharpest one-sided trust imbalances")
+    pta.add_argument("--limit", type=int, default=10)
+    pta.set_defaults(fn=cmd_trust_asymmetries)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

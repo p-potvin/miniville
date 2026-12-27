@@ -34,6 +34,8 @@ from . import (
     household_gifts,
     relation_indexes,
     welcome_wagon,
+    grudge_forgiveness,
+    neighbor_checkins,
     birding,
     botany,
     ceramics,
@@ -233,6 +235,8 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["clique_exits"] = clique_defection.daily_clique_exits(conn, day_of(tick))
     stats["household_gifts"] = household_gifts.maybe_exchange_alliance_gifts(conn, day_of(tick))
     stats["welcome_wagon"] = welcome_wagon.daily_welcome_wagon(conn, day_of(tick))
+    stats["quiet_forgiveness"] = grudge_forgiveness.daily_quiet_forgiveness(conn, day_of(tick))
+    stats["neighbor_checkins"] = neighbor_checkins.daily_neighbor_checkins(conn, day_of(tick))
     stats["social_health"] = trust_history.record_daily_snapshot(conn, day_of(tick))
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)

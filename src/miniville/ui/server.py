@@ -1549,6 +1549,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/asymmetries")
+    def trust_asymmetries_view(limit: int = Query(10, le=25)):
+        c = conn()
+        try:
+            from .. import trust_reciprocity
+            return {"asymmetries": trust_reciprocity.find_trust_asymmetries(c, limit=limit)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
