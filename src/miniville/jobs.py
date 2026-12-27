@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from .timekeeper import day_of
+from . import trust_ledger
 
 from .db import get_meta
 from .economy import WAGE_INDEX_MIN, WAGE_MAX_CENTS, WAGE_MIN_CENTS, wage_index
@@ -327,6 +329,10 @@ def careers(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
                        ON CONFLICT(a_id,b_id) DO UPDATE SET
                          affinity = MIN(-25.0, relationships.affinity - 12.0),
                          label = 'rival'""", (lo, hi))
+                trust_ledger.adjust_trust(
+                    conn, passed_over["agent_id"], row["agent_id"], day=day_of(tick),
+                    trust_delta=-3.5, grudge_delta=4.5, reason="promotion_rivalry",
+                )
         elif r.random() < SENIORITY_ANNUAL:
             # capped against the post's starting wage. SENIORITY_MAX was
             # defined and never applied, so 2% a year compounded forever:
