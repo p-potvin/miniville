@@ -2020,6 +2020,22 @@ def cmd_relation_dyads(args) -> int:
     return 0
 
 
+def cmd_relation_recent(args) -> int:
+    from . import trust_recent
+    conn = dbmod.connect(args.db)
+    rows = trust_recent.recent_trust_changes(conn, limit=args.limit, min_day=args.min_day)
+    if not rows:
+        print("No recent trust_scores changes matching filter.")
+        return 0
+    print(f"Recent Trust Changes (limit {args.limit}, min_day {args.min_day}):")
+    for r in rows:
+        print(
+            f"  - day {r['day']:>3}: {r['a_name']} -> {r['b_name']} "
+            f"[{r['reason']}] trust={r['trust']:>5.1f} grudge={r['grudge']:>4.1f}"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2572,6 +2588,11 @@ def main(argv=None) -> int:
     prd_dyads = sub.add_parser("relation-dyads", help="Show strongest mutual bonds and hottest rivalries")
     prd_dyads.add_argument("--limit", type=int, default=10)
     prd_dyads.set_defaults(fn=cmd_relation_dyads)
+
+    pr_recent = sub.add_parser("relation-recent", help="Show most recently updated trust_scores edges")
+    pr_recent.add_argument("--limit", type=int, default=15)
+    pr_recent.add_argument("--min-day", type=int, default=0)
+    pr_recent.set_defaults(fn=cmd_relation_recent)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
