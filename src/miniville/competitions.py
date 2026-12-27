@@ -28,6 +28,7 @@ from .memory import remember
 from .rng import rng_for
 from .seasons import holiday_for, season_of
 from .timekeeper import day_of
+from . import trust_ledger
 
 BLUE_RIBBON_PRIZE_CENTS = 5_000      # $50 conserved prize from town_account
 PURSE_PRIZE_CUSHION = 100_000        # town purse must hold >= $1,000
@@ -211,6 +212,11 @@ def hold_competition(conn: sqlite3.Connection, tick: int,
             "UPDATE relationships SET affinity = MAX(-100.0, affinity - 8.0) WHERE a_id = ? AND b_id = ?",
             (lo, hi),
         )
+        for x, y in ((lo, hi), (hi, lo)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day,
+                trust_delta=-2.0, grudge_delta=2.5, reason="competition_rivalry",
+            )
     else:
         conn.execute(
             """INSERT INTO relationships(a_id,b_id,familiarity,affinity,romance,
@@ -222,6 +228,11 @@ def hold_competition(conn: sqlite3.Connection, tick: int,
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
         )
+        for x, y in ((lo, hi), (hi, lo)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day,
+                trust_delta=1.5, reason="competition_sportsmanship",
+            )
 
     prize_txt = f" and a ${prize / 100:,.0f} Blue-Ribbon prize" if prize else ""
     emit(conn, tick, "life_event", place_id=venue_id, a=wid, b=ruid,
