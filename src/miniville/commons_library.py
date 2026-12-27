@@ -24,6 +24,7 @@ from .memory import remember
 from .rng import rng_for
 from .seasons import season_of
 from .timekeeper import day_of
+from . import trust_ledger
 
 ENDOWMENT_MIN_CENTS = 1_800   # $18 conserved tool-bench stipend
 ENDOWMENT_MAX_CENTS = 3_000   # $30 conserved tool-bench stipend
@@ -150,6 +151,11 @@ def run_commons_library(conn: sqlite3.Connection, tick: int,
              last_met_tick = excluded.last_met_tick""",
         (lo, hi, tick),
     )
+    for x, y in ((sid, bid), (bid, sid)):
+        trust_ledger.adjust_trust(
+            conn, x, y, day=day,
+            trust_delta=2.0, reliability_delta=1.5, reason="commons_loan",
+        )
 
     tag = "orchard_gleaning" if item_kind == "orchard" else "tool_library_loan"
     text = f"borrowed {item_name} from steward {steward['name']} at {venue_name}"
