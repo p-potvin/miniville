@@ -28,6 +28,7 @@ from .individual import _parse_json_list, profile_of
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 GUILD_STIPEND_CENTS = 2_800       # $28 conserved grant from Guild Patron to Junior Artisan
 PATRON_MIN_WALLET_CENTS = 240_000
@@ -238,6 +239,11 @@ def run_guild_workshops(conn: sqlite3.Connection, tick: int,
              last_met_tick = excluded.last_met_tick""",
         (lo, hi, tick),
     )
+    for x, y in ((pid, rid), (rid, pid)):
+        trust_ledger.adjust_trust(
+            conn, x, y, day=day,
+            trust_delta=3.0, reliability_delta=2.0, reason="guild_masterpiece",
+        )
     text = (
         f"completed a guild masterpiece for {gname} with a "
         f"${GUILD_STIPEND_CENTS / 100:,.0f} fellowship grant from {patron['name']}"
