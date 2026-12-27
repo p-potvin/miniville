@@ -26,6 +26,7 @@ from .memory import remember
 from .rng import rng_for
 from .seasons import season_of
 from .timekeeper import day_of
+from . import trust_ledger
 
 
 def air_broadcast(conn: sqlite3.Connection, tick: int,
@@ -165,6 +166,11 @@ def air_broadcast(conn: sqlite3.Connection, tick: int,
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
         )
+        for x, y in ((hid, guest_id), (guest_id, hid)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day_of(tick),
+                trust_delta=2.0, reliability_delta=1.0, reason="radio_interview",
+            )
         remember(conn, guest_id, tick,
                  f"I was interviewed by {host['name']} on WMNV 94.3 FM ({title})!",
                  kind="personal", importance=4)
