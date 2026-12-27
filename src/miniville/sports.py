@@ -26,6 +26,7 @@ from .memory import remember
 from .rng import rng_for
 from .seasons import season_of
 from .timekeeper import day_of
+from . import trust_ledger
 
 MVP_PURSE_CENTS = 2_500          # $25 conserved purse from town_account
 TOWN_DERBY_FLOOR = 200_000
@@ -164,6 +165,11 @@ def run_saturday_derby(conn: sqlite3.Connection, tick: int,
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
         )
+        for x, y in ((lo, hi), (hi, lo)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day_of(tick),
+                trust_delta=1.5, reliability_delta=1.0, reason="sports_teammates",
+            )
 
     emit(conn, tick, "life_event", place_id=venue_id, a=mvp_id, b=capt_other,
          importance=NOTABLE,

@@ -24,6 +24,7 @@ from .memory import remember
 from .rng import rng_for
 from .seasons import season_of
 from .timekeeper import day_of
+from . import trust_ledger
 
 TICKET_MIN_CENTS = 1_400   # $14 conserved premiere ticket
 TICKET_MAX_CENTS = 2_400   # $24 conserved premiere ticket
@@ -159,6 +160,11 @@ def stage_production(conn: sqlite3.Connection, tick: int,
              last_met_tick = excluded.last_met_tick""",
         (lo, hi, tick),
     )
+    for x, y in ((pwid, laid), (laid, pwid)):
+        trust_ledger.adjust_trust(
+            conn, x, y, day=day_of(tick),
+            trust_delta=2.5, reliability_delta=1.5, reason="theater_ensemble",
+        )
 
     text = (
         f"starred in {playwright['name']}'s play '{title}' at {venue_name} "
