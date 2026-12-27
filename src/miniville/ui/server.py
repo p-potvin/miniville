@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/leaderboard")
+    def trust_leaderboard_view(limit: int = Query(10, le=50)):
+        c = conn()
+        try:
+            from .. import trust_leaderboard
+            return trust_leaderboard.trust_leaderboard(c, limit=limit)
+        finally:
+            c.close()
+
     @app.get("/api/relations/reasons")
     def trust_reasons_view(limit: int = Query(20, le=100)):
         c = conn()
