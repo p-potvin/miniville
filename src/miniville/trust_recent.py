@@ -1,0 +1,49 @@
+"""Bounded SQLite query for most recently updated trust_scores edges (v2.19)."""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+
+def recent_trust_changes(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 20,
+    min_day: int = 0,
+) -> list[dict[str, Any]]:
+    """Return bounded list of recently updated directed trust edges for living residents."""
+    lim = max(1, min(int(limit), 100))
+    day_floor = max(0, int(min_day))
+    rows = conn.execute(
+        """SELECT
+               t.a_id,
+               a1.name AS a_name,
+               t.b_id,
+               a2.name AS b_name,
+               ROUND(t.trust, 2) AS trust,
+               ROUND(t.reliability, 2) AS reliability,
+               ROUND(t.grudge, 2) AS grudge,
+               t.last_updated_day AS day,
+               COALESCE(NULLIF(t.reason, ''), 'unspecified') AS reason
+           FROM trust_scores t
+           JOIN agents a1 ON a1.id = t.a_id
+           JOIN agents a2 ON a2.id = t.b_id
+           WHERE a1.alive = 1 AND a2.alive = 1 AND t.last_updated_day >= ?
+           ORDER BY t.last_updated_day DESC, ABS(t.trust - 50.0) + t.grudge DESC, t.a_id ASC
+           LIMIT ?""",
+        (day_floor, lim),
+    ).fetchall()
+    return [
+        {
+            "a_id": int(r["a_id"]),
+            "a_name": str(r["a_name"]),
+            "b_id": int(r["b_id"]),
+            "b_name": str(r["b_name"]),
+            "trust": float(r["trust"]),
+            "reliability": float(r["reliability"]),
+            "grudge": float(r["grudge"]),
+            "day": int(r["day"]),
+            "reason": str(r["reason"]),
+        }
+        for r in rows
+    ]
