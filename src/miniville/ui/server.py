@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/dyads")
+    def trust_dyads_view(limit: int = Query(10, le=50)):
+        c = conn()
+        try:
+            from .. import trust_dyads
+            return trust_dyads.top_mutual_dyads(c, limit=limit)
+        finally:
+            c.close()
+
     @app.get("/api/relations/leaderboard")
     def trust_leaderboard_view(limit: int = Query(10, le=50)):
         c = conn()
