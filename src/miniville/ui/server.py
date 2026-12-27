@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/recent")
+    def trust_recent_view(limit: int = Query(20, le=100), min_day: int = Query(0, ge=0)):
+        c = conn()
+        try:
+            from .. import trust_recent
+            return {"changes": trust_recent.recent_trust_changes(c, limit=limit, min_day=min_day)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/dyads")
     def trust_dyads_view(limit: int = Query(10, le=50)):
         c = conn()
