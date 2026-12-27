@@ -24,6 +24,7 @@ from .events import MINOR, emit
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 MIN_BUYER_WALLET_CENTS = 250_000
 SALE_PRICE_MIN_CENTS = 1_800   # $18
@@ -189,6 +190,11 @@ def run_weekend_market(conn: sqlite3.Connection, tick: int,
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
         )
+        for x, y in ((sid, bid), (bid, sid)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day,
+                trust_delta=1.5, reliability_delta=1.0, reason="flea_market_trade",
+            )
         text = (
             f"bought {title} from {seller['name']} for ${price / 100:,.0f} "
             f"at {venue_name}"
