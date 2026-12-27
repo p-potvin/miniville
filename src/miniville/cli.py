@@ -1842,6 +1842,23 @@ def cmd_relation_indexes(args) -> int:
     return 0
 
 
+def cmd_household_solidarity(args) -> int:
+    from . import household_solidarity
+    conn = dbmod.connect(args.db)
+    items = household_solidarity.household_solidarity_ranking(conn, limit=args.limit)
+    print(f"Household Solidarity ({len(items)} multi-member homes):")
+    for h in items:
+        print(f"  - {h['household_name']}: score {h['solidarity_score']} (aff:{h['avg_affinity']} trust:{h['avg_trust']} grudge:{h['avg_grudge']})")
+    return 0
+
+
+def cmd_relation_digest(args) -> int:
+    from . import relation_digest
+    conn = dbmod.connect(args.db)
+    print(relation_digest.format_relation_digest(relation_digest.build_relation_digest(conn)))
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2335,6 +2352,13 @@ def main(argv=None) -> int:
 
     pri = sub.add_parser("relation-indexes", help="Ensure composite SQLite relational indexes exist")
     pri.set_defaults(fn=cmd_relation_indexes)
+
+    phs = sub.add_parser("household-solidarity", help="Show internal household solidarity rankings")
+    phs.add_argument("--limit", type=int, default=15)
+    phs.set_defaults(fn=cmd_household_solidarity)
+
+    prd = sub.add_parser("relation-digest", help="Print unified relational health & storylines digest")
+    prd.set_defaults(fn=cmd_relation_digest)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

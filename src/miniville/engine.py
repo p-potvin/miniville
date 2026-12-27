@@ -33,6 +33,7 @@ from . import (
     clique_defection,
     household_gifts,
     relation_indexes,
+    welcome_wagon,
     birding,
     botany,
     ceramics,
@@ -231,6 +232,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["clique_gathering"] = clique_events.daily_clique_gathering(conn, day_of(tick), seed)
     stats["clique_exits"] = clique_defection.daily_clique_exits(conn, day_of(tick))
     stats["household_gifts"] = household_gifts.maybe_exchange_alliance_gifts(conn, day_of(tick))
+    stats["welcome_wagon"] = welcome_wagon.daily_welcome_wagon(conn, day_of(tick))
     stats["social_health"] = trust_history.record_daily_snapshot(conn, day_of(tick))
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)

@@ -1529,6 +1529,26 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/household-solidarity")
+    def household_solidarity_view(limit: int = Query(15, le=50)):
+        c = conn()
+        try:
+            from .. import household_solidarity
+            summ = household_solidarity.solidarity_summary(c)
+            summ["households"] = household_solidarity.household_solidarity_ranking(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
+    @app.get("/api/relations/digest")
+    def relation_digest_view():
+        c = conn()
+        try:
+            from .. import relation_digest
+            return relation_digest.build_relation_digest(c)
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
