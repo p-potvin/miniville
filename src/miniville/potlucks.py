@@ -17,6 +17,7 @@ from .seasons import date_of, season_of
 from .timekeeper import TICKS_PER_DAY, is_weekend
 from .weather import today as weather_today
 from .world import DISTRICTS
+from . import trust_ledger
 
 MIN_CADENCE_DAYS = 14
 MAX_CADENCE_DAYS = 21
@@ -177,6 +178,12 @@ def _warm_pair(conn: sqlite3.Connection, a_id: int, b_id: int, tick: int) -> Non
                    last_met_tick = ?
                WHERE a_id = ? AND b_id = ?""",
             (tick, u, v),
+        )
+    day = int(tick) // TICKS_PER_DAY
+    for x, y in ((u, v), (v, u)):
+        trust_ledger.adjust_trust(
+            conn, x, y, day=day,
+            trust_delta=1.5, reliability_delta=1.0, reason="potluck_shared_meal",
         )
 
 
