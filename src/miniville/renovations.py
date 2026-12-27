@@ -24,6 +24,7 @@ from .events import NOTABLE, emit
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 RENOVATION_MIN_CENTS = 6_500    # $65 conserved payment to local builder
 RENOVATION_MAX_CENTS = 12_000   # $120 conserved payment to local builder
@@ -124,6 +125,11 @@ def run_renovations(conn: sqlite3.Connection, tick: int,
              last_met_tick = excluded.last_met_tick""",
         (lo, hi, tick),
     )
+    for x, y in ((oid, bid), (bid, oid)):
+        trust_ledger.adjust_trust(
+            conn, x, y, day=day_of(tick),
+            trust_delta=2.5, reliability_delta=2.0, reason="home_renovation",
+        )
 
     text = (
         f"hired {builder['name']} (${cost / 100:,.0f}) to build {title} "
