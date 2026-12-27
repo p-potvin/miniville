@@ -1567,6 +1567,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/bench")
+    def relation_bench_view():
+        c = conn()
+        try:
+            from .. import relation_benchmark
+            return relation_benchmark.run_relation_benchmark(c)
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
