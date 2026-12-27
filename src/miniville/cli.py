@@ -1920,6 +1920,26 @@ def cmd_clique_morale(args) -> int:
     return 0
 
 
+def cmd_bond_milestones(args) -> int:
+    from . import trust_milestones
+    conn = dbmod.connect(args.db)
+    items = trust_milestones.list_bond_milestones(conn, limit=args.limit)
+    print(f"Mutual High-Trust Bond Milestones ({len(items)}):")
+    for m in items:
+        print(f"  day {m['day'] + 1}: {m['summary']}")
+    return 0
+
+
+def cmd_active_alliances(args) -> int:
+    from . import household_visitors
+    conn = dbmod.connect(args.db)
+    items = household_visitors.list_active_alliances(conn, limit=args.limit)
+    print(f"Active Household Alliances ({len(items)}):")
+    for a in items:
+        print(f"  - {a['hh_a_name']} <-> {a['hh_b_name']}: {a['bridge_links']} bridges · avg aff {a['avg_affinity']} · {a['gifts_exchanged']} gifts")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2442,6 +2462,14 @@ def main(argv=None) -> int:
     pcm = sub.add_parser("clique-morale", help="Show per-circle cohesion and morale snapshot")
     pcm.add_argument("--limit", type=int, default=15)
     pcm.set_defaults(fn=cmd_clique_morale)
+
+    pbm = sub.add_parser("bond-milestones", help="Show mutual high-trust bond milestones")
+    pbm.add_argument("--limit", type=int, default=15)
+    pbm.set_defaults(fn=cmd_bond_milestones)
+
+    paa = sub.add_parser("active-alliances", help="Show active cross-household alliances with gift counts")
+    paa.add_argument("--limit", type=int, default=10)
+    paa.set_defaults(fn=cmd_active_alliances)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

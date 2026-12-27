@@ -1603,6 +1603,24 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/milestones")
+    def bond_milestones_view(limit: int = Query(15, le=50)):
+        c = conn()
+        try:
+            from .. import trust_milestones
+            return {"milestones": trust_milestones.list_bond_milestones(c, limit=limit)}
+        finally:
+            c.close()
+
+    @app.get("/api/household-alliances/active")
+    def active_alliances_view(limit: int = Query(10, le=25)):
+        c = conn()
+        try:
+            from .. import household_visitors
+            return {"alliances": household_visitors.list_active_alliances(c, limit=limit)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()

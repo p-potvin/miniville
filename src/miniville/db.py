@@ -1400,6 +1400,16 @@ CREATE TABLE IF NOT EXISTS household_gifts (
 );
 CREATE INDEX IF NOT EXISTS idx_household_gifts_day ON household_gifts(day DESC);
 
+CREATE TABLE IF NOT EXISTS bond_milestones (
+    a_id      INTEGER NOT NULL REFERENCES agents(id),
+    b_id      INTEGER NOT NULL REFERENCES agents(id),
+    day       INTEGER NOT NULL,
+    avg_trust REAL    NOT NULL,
+    summary   TEXT    NOT NULL DEFAULT '',
+    PRIMARY KEY (a_id, b_id)
+);
+CREATE INDEX IF NOT EXISTS idx_bond_milestones_day ON bond_milestones(day DESC);
+
 CREATE TABLE IF NOT EXISTS social_health_log (
     day                INTEGER PRIMARY KEY,
     avg_trust          REAL NOT NULL,
