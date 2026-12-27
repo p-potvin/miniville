@@ -1,0 +1,86 @@
+"""Trust-Weighted Social Capital & Village Pillars (v1.31).
+
+Zero new tables, strictly bounded SQLite read-only scoring that measures each
+resident's relational standing from lived actions:
+- Incoming high-trust bonds (`trust >= 60.0`)
+- Truces mediated (`reconciliation_truces`)
+- Mutual aid given (`mutual_aid_events`)
+Returns the top village pillars (LIMIT <= 10) for TV, API, and CLI.
+"""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+
+def _safe_map(conn: sqlite3.Connection, sql: str, params: tuple[Any, ...] = ()) -> dict[int, float]:
+    try:
+        return {int(r[0]): float(r[1]) for r in conn.execute(sql, params).fetchall()}
+    except sqlite3.OperationalError:
+        return {}
+
+
+def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[str, Any]]:
+    """Return up to `limit` living adult residents ranked by relational social capital."""
+    cap = max(1, min(limit, 25))
+    trust_counts = _safe_map(
+        conn,
+        """
+        SELECT b_id, COUNT(*) AS n
+        FROM trust_scores
+        WHERE trust >= 60.0
+        GROUP BY b_id
+        ORDER BY n DESC
+        LIMIT 60
+        """,
+    )
+    truce_counts = _safe_map(
+        conn,
+        """
+        SELECT mediator_id, COUNT(*) AS n
+        FROM reconciliation_truces
+        GROUP BY mediator_id
+        ORDER BY n DESC
+        LIMIT 60
+        """,
+    )
+    aid_counts = _safe_map(
+        conn,
+        """
+        SELECT helper_id, COUNT(*) AS n
+        FROM mutual_aid_events
+        GROUP BY helper_id
+        ORDER BY n DESC
+        LIMIT 60
+        """,
+    )
+
+    candidate_ids = list(set(trust_counts) | set(truce_counts) | set(aid_counts))
+    if not candidate_ids:
+        return []
+
+    placeholders = ",".join("?" for _ in candidate_ids)
+    agents = conn.execute(
+        f"SELECT id, name, standing FROM agents WHERE alive = 1 AND is_child = 0 AND id IN ({placeholders})",
+        tuple(candidate_ids),
+    ).fetchall()
+
+    ranked: list[dict[str, Any]] = []
+    for ag in agents:
+        aid = int(ag["id"])
+        trusted_by = int(trust_counts.get(aid, 0))
+        truces = int(truce_counts.get(aid, 0))
+        aid_given = int(aid_counts.get(aid, 0))
+        score = round(trusted_by * 2.0 + truces * 4.0 + aid_given * 3.5, 1)
+        ranked.append({
+            "agent_id": aid,
+            "name": str(ag["name"]),
+            "standing": float(ag["standing"] or 0.0),
+            "trusted_by_count": trusted_by,
+            "truces_mediated": truces,
+            "aid_given_count": aid_given,
+            "social_capital": score,
+        })
+
+    ranked.sort(key=lambda x: (-x["social_capital"], -x["standing"], x["agent_id"]))
+    return ranked[:cap]
