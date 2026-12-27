@@ -42,6 +42,7 @@ from . import (
     trust_decay,
     relation_cleanup,
     household_mediation,
+    gossip_cooling,
     birding,
     botany,
     ceramics,
@@ -249,6 +250,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["trust_drift"] = trust_decay.daily_trust_drift(conn, day_of(tick))
     stats["clique_cleanup"] = relation_cleanup.daily_deceased_clique_cleanup(conn)
     stats["household_mediation"] = household_mediation.daily_household_mediation(conn, day_of(tick))
+    stats["gossip_pruned"] = gossip_cooling.prune_stale_gossip(conn, day_of(tick))
     stats["social_health"] = trust_history.record_daily_snapshot(conn, day_of(tick))
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)

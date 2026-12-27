@@ -1900,6 +1900,26 @@ def cmd_gossip_pulse(args) -> int:
     return 0
 
 
+def cmd_social_brokers(args) -> int:
+    from . import social_brokers
+    conn = dbmod.connect(args.db)
+    brokers = social_brokers.top_social_brokers(conn, limit=args.limit)
+    print(f"Cross-Clique Bridge Brokers ({len(brokers)}):")
+    for b in brokers:
+        print(f"  - {b['name']}: {b['cliques_connected']} cliques · {b['warm_contacts']} contacts (avg trust {b['avg_bridge_trust']})")
+    return 0
+
+
+def cmd_clique_morale(args) -> int:
+    from . import clique_morale
+    conn = dbmod.connect(args.db)
+    cliques = clique_morale.clique_morale_snapshot(conn, limit=args.limit)
+    print(f"Clique Morale Snapshot ({len(cliques)} circles):")
+    for cl in cliques:
+        print(f"  - {cl['name']} (size {cl['size']}): morale {cl['morale_score']} (trust:{cl['avg_trust']} social:{cl['avg_social']} grudge:{cl['avg_grudge']})")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2414,6 +2434,14 @@ def main(argv=None) -> int:
     pgp = sub.add_parser("gossip-pulse", help="Show most-talked-about residents in recent gossip")
     pgp.add_argument("--limit", type=int, default=10)
     pgp.set_defaults(fn=cmd_gossip_pulse)
+
+    psb = sub.add_parser("social-brokers", help="Show cross-clique bridge brokers")
+    psb.add_argument("--limit", type=int, default=10)
+    psb.set_defaults(fn=cmd_social_brokers)
+
+    pcm = sub.add_parser("clique-morale", help="Show per-circle cohesion and morale snapshot")
+    pcm.add_argument("--limit", type=int, default=15)
+    pcm.set_defaults(fn=cmd_clique_morale)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

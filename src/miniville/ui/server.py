@@ -1585,6 +1585,24 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/brokers")
+    def social_brokers_view(limit: int = Query(10, le=25)):
+        c = conn()
+        try:
+            from .. import social_brokers
+            return {"brokers": social_brokers.top_social_brokers(c, limit=limit)}
+        finally:
+            c.close()
+
+    @app.get("/api/coalitions/morale")
+    def clique_morale_view(limit: int = Query(15, le=30)):
+        c = conn()
+        try:
+            from .. import clique_morale
+            return {"cliques": clique_morale.clique_morale_snapshot(c, limit=limit)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
