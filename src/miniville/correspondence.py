@@ -33,6 +33,7 @@ from .individual import profile_of
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 P_CARE_PACKAGE = 0.25
 P_SHARED_ROOTS = 0.45
@@ -204,6 +205,10 @@ def bond_over_origins(conn: sqlite3.Connection, tick: int,
            WHERE agent_id IN (?, ?)""",
         (aid, bid),
     )
+    for x, y in ((aid, bid), (bid, aid)):
+        trust_ledger.adjust_trust(
+            conn, x, y, day=day, trust_delta=2.0, reason="shared_roots",
+        )
     emit(conn, tick, "life_event", place_id=a["home_place_id"], a=aid, b=bid,
          importance=MINOR,
          text=f"bonded with {b['name']} over both hailing from {state}",
