@@ -45,6 +45,8 @@ from . import (
     gossip_cooling,
     relation_snapshot_prune,
     trust_milestones,
+    clique_mediation,
+    trust_recovery_boost,
     birding,
     botany,
     ceramics,
@@ -255,6 +257,8 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["gossip_pruned"] = gossip_cooling.prune_stale_gossip(conn, day_of(tick))
     stats["snapshots_pruned"] = relation_snapshot_prune.prune_old_snapshots(conn)
     stats["bond_milestones"] = trust_milestones.daily_bond_milestones(conn, day_of(tick))
+    stats["broker_mediation"] = clique_mediation.daily_broker_mediation(conn, day_of(tick))
+    stats["mutual_friend_cooling"] = trust_recovery_boost.daily_mutual_friend_cooling(conn, day_of(tick))
     stats["social_health"] = trust_history.record_daily_snapshot(conn, day_of(tick))
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)

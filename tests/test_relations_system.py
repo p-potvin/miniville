@@ -69,7 +69,7 @@ def test_relations_pipeline_and_api(tmp_path):
     conn.close()
 
     client = TestClient(create_app(db_path))
-    for path in ("/api/social-graph", "/api/trust", "/api/coalitions", "/api/gossip", "/api/reconciliation", "/api/household-alliances", "/api/mutual-aid", "/api/relations/storylines", "/api/clique-rivalries", "/api/relations/agent/1", "/api/relations/health", "/api/relations/history", "/api/relations/export", "/api/relations/pillars", "/api/clique-gatherings", "/api/household-gifts", "/api/household-solidarity", "/api/relations/digest", "/api/relations/asymmetries", "/api/relations/audit", "/api/relations/bench", "/api/gossip/pulse", "/api/relations/brokers", "/api/coalitions/morale", "/api/relations/milestones", "/api/household-alliances/active", "/api/relations/overview"):
+    for path in ("/api/social-graph", "/api/trust", "/api/coalitions", "/api/gossip", "/api/reconciliation", "/api/household-alliances", "/api/mutual-aid", "/api/relations/storylines", "/api/clique-rivalries", "/api/relations/agent/1", "/api/relations/health", "/api/relations/history", "/api/relations/export", "/api/relations/pillars", "/api/clique-gatherings", "/api/household-gifts", "/api/household-solidarity", "/api/relations/digest", "/api/relations/asymmetries", "/api/relations/audit", "/api/relations/bench", "/api/gossip/pulse", "/api/relations/brokers", "/api/coalitions/morale", "/api/relations/milestones", "/api/household-alliances/active", "/api/relations/trends", "/api/relations/doctor", "/api/relations/feed", "/api/relations/stats", "/api/relations/overview"):
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} returned {resp.status_code}"
 
