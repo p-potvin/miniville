@@ -36,6 +36,7 @@ from .memory import remember
 from .rng import rng_for, seed_int
 from .seasons import DAYS_PER_YEAR, birthday_doy, day_of_year
 from .timekeeper import day_of
+from . import trust_ledger
 
 COMING_OF_AGE_GIFT_MIN = 15_000    # $150 conserved family starter gift
 COMING_OF_AGE_GIFT_MAX = 35_000    # $350 max starter gift
@@ -102,6 +103,11 @@ def _coming_of_age_gifts(conn: sqlite3.Connection, tick: int,
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
         )
+        for x, y in ((did, kid_id), (kid_id, did)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day_of(tick),
+                trust_delta=3.0, reliability_delta=2.5, reason="family_milestone",
+            )
         emit(conn, tick, "life_event", place_id=row["home_place_id"],
              a=kid_id, b=did, importance=MINOR,
              text=f"received a ${amount / 100:,.0f} coming-of-age starter gift from {donor['name']}",

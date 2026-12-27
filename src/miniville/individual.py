@@ -37,6 +37,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from .timekeeper import day_of
+from . import trust_ledger
 from typing import Any
 
 from .db import get_meta
@@ -401,6 +403,11 @@ def _trigger_leisure_event(conn: sqlite3.Connection, row: sqlite3.Row,
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
         )
+        for x, y in ((lo, hi), (hi, lo)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day_of(tick),
+                trust_delta=2.0, reliability_delta=1.5, reason="personal_deed",
+            )
         conn.execute(
             """UPDATE agent_state
                SET social = MIN(100, social + 8), stress = MAX(0, stress - 5),
