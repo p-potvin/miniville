@@ -1498,6 +1498,26 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/pillars")
+    def social_pillars_view(limit: int = Query(10, le=25)):
+        c = conn()
+        try:
+            from .. import social_influence
+            return {"pillars": social_influence.top_social_pillars(c, limit=limit)}
+        finally:
+            c.close()
+
+    @app.get("/api/clique-gatherings")
+    def clique_gatherings_view(limit: int = Query(10, le=50)):
+        c = conn()
+        try:
+            from .. import clique_events
+            summ = clique_events.clique_gatherings_summary(c)
+            summ["recent"] = clique_events.list_clique_gatherings(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()

@@ -1380,6 +1380,16 @@ CREATE TABLE IF NOT EXISTS clique_rivalries (
 );
 CREATE INDEX IF NOT EXISTS idx_clique_rivalries_day ON clique_rivalries(day DESC);
 
+CREATE TABLE IF NOT EXISTS clique_gatherings (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    day        INTEGER NOT NULL,
+    clique_id  INTEGER NOT NULL REFERENCES social_cliques(id),
+    place_id   INTEGER REFERENCES places(id),
+    attendees  INTEGER NOT NULL DEFAULT 0,
+    summary    TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_clique_gatherings_day ON clique_gatherings(day DESC);
+
 CREATE TABLE IF NOT EXISTS social_health_log (
     day                INTEGER PRIMARY KEY,
     avg_trust          REAL NOT NULL,

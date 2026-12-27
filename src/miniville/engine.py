@@ -29,6 +29,7 @@ from . import (
     clique_rivalry,
     relation_prune,
     trust_history,
+    clique_events,
     birding,
     botany,
     ceramics,
@@ -222,6 +223,8 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["clique_rivalries"] = clique_rivalry.recompute_clique_rivalries(conn, day_of(tick), seed)
     stats["relation_prune"] = relation_prune.prune_relations(conn, day_of(tick))
     stats["clique_summit"] = reconciliation.maybe_cross_clique_summit(conn, day_of(tick))
+    stats["direct_apologies"] = reconciliation.daily_direct_apologies(conn, day_of(tick))
+    stats["clique_gathering"] = clique_events.daily_clique_gathering(conn, day_of(tick), seed)
     stats["social_health"] = trust_history.record_daily_snapshot(conn, day_of(tick))
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)

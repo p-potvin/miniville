@@ -1803,6 +1803,26 @@ def cmd_relation_export(args) -> int:
     return 0
 
 
+def cmd_social_pillars(args) -> int:
+    from . import social_influence
+    conn = dbmod.connect(args.db)
+    pillars = social_influence.top_social_pillars(conn, limit=args.limit)
+    print(f"Top Social Pillars ({len(pillars)}):")
+    for p in pillars:
+        print(f"  - {p['name']}: score {p['social_capital']} (trust:{p['trusted_by_count']} truces:{p['truces_mediated']} aid:{p['aid_given_count']})")
+    return 0
+
+
+def cmd_clique_gatherings(args) -> int:
+    from . import clique_events
+    conn = dbmod.connect(args.db)
+    summ = clique_events.clique_gatherings_summary(conn)
+    print(f"Clique Gatherings: {summ['total_gatherings']} events · {summ['total_attendees']} attendees")
+    for r in clique_events.list_clique_gatherings(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2281,6 +2301,14 @@ def main(argv=None) -> int:
     prex.add_argument("--out", default="", help="Optional output file path")
     prex.add_argument("--limit", type=int, default=20)
     prex.set_defaults(fn=cmd_relation_export)
+
+    psp = sub.add_parser("social-pillars", help="Show top village pillars by trust-weighted social capital")
+    psp.add_argument("--limit", type=int, default=10)
+    psp.set_defaults(fn=cmd_social_pillars)
+
+    pcg = sub.add_parser("clique-gatherings", help="Show recent emergent clique gatherings")
+    pcg.add_argument("--limit", type=int, default=10)
+    pcg.set_defaults(fn=cmd_clique_gatherings)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
