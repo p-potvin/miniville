@@ -1952,6 +1952,26 @@ def cmd_relation_doctor(args) -> int:
     return 0 if res["ok"] else 1
 
 
+def cmd_relation_feed(args) -> int:
+    from . import relation_alerts_feed
+    conn = dbmod.connect(args.db)
+    items = relation_alerts_feed.recent_relational_events(conn, limit=args.limit)
+    print(f"Recent Relational Events ({len(items)}):")
+    for ev in items:
+        print(f"  day {ev['day'] + 1} [{ev['kind']}]: {ev['data']}")
+    return 0
+
+
+def cmd_relation_stats(args) -> int:
+    from . import relation_stats
+    conn = dbmod.connect(args.db)
+    res = relation_stats.relational_table_counts(conn)
+    print(f"Relational Tables ({res['total_rows']} total rows):")
+    for tbl, cnt in res["tables"].items():
+        print(f"  - {tbl}: {cnt}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2485,6 +2505,13 @@ def main(argv=None) -> int:
 
     pdoc = sub.add_parser("relation-doctor", help="Run unified relational diagnostics, index check & trend report")
     pdoc.set_defaults(fn=cmd_relation_doctor)
+
+    prf = sub.add_parser("relation-feed", help="Show recent notable relational events")
+    prf.add_argument("--limit", type=int, default=20)
+    prf.set_defaults(fn=cmd_relation_feed)
+
+    prs = sub.add_parser("relation-stats", help="Show row counts across all relational SQLite tables")
+    prs.set_defaults(fn=cmd_relation_stats)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
