@@ -36,6 +36,8 @@ from . import (
     welcome_wagon,
     grudge_forgiveness,
     neighbor_checkins,
+    gossip_retraction,
+    clique_cooperation,
     birding,
     botany,
     ceramics,
@@ -237,6 +239,8 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["welcome_wagon"] = welcome_wagon.daily_welcome_wagon(conn, day_of(tick))
     stats["quiet_forgiveness"] = grudge_forgiveness.daily_quiet_forgiveness(conn, day_of(tick))
     stats["neighbor_checkins"] = neighbor_checkins.daily_neighbor_checkins(conn, day_of(tick))
+    stats["rumor_pushbacks"] = gossip_retraction.daily_rumor_pushback(conn, day_of(tick))
+    stats["clique_cooperation"] = clique_cooperation.maybe_clique_cooperation(conn, day_of(tick))
     stats["social_health"] = trust_history.record_daily_snapshot(conn, day_of(tick))
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)

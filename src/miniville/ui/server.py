@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/audit")
+    def relation_audit_view():
+        c = conn()
+        try:
+            from .. import relation_audit
+            return relation_audit.audit_relations(c)
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()

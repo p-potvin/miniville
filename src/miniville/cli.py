@@ -1869,6 +1869,17 @@ def cmd_trust_asymmetries(args) -> int:
     return 0
 
 
+def cmd_relation_audit(args) -> int:
+    from . import relation_audit
+    conn = dbmod.connect(args.db)
+    res = relation_audit.audit_relations(conn)
+    status = "OK" if res["ok"] else "ISSUES FOUND"
+    print(f"Relational Audit: {status}")
+    for k, v in res["issues"].items():
+        print(f"  - {k}: {v}")
+    return 0 if res["ok"] else 1
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2373,6 +2384,9 @@ def main(argv=None) -> int:
     pta = sub.add_parser("trust-asymmetries", help="Show sharpest one-sided trust imbalances")
     pta.add_argument("--limit", type=int, default=10)
     pta.set_defaults(fn=cmd_trust_asymmetries)
+
+    pra = sub.add_parser("relation-audit", help="Run fast SQLite relational integrity & wallet sanity audit")
+    pra.set_defaults(fn=cmd_relation_audit)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
