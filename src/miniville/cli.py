@@ -1940,6 +1940,18 @@ def cmd_active_alliances(args) -> int:
     return 0
 
 
+def cmd_relation_doctor(args) -> int:
+    from . import relation_doctor
+    conn = dbmod.connect(args.db)
+    res = relation_doctor.run_relation_doctor(conn, apply_indexes=True)
+    conn.commit()
+    print(f"Relation Doctor: {'OK' if res['ok'] else 'ISSUES FOUND'}")
+    print(f"  Indexes: {res['indexes']['applied']}/{res['indexes']['checked']} applied")
+    print(f"  Latency: {res['benchmark']['total_ms']} ms total")
+    print(f"  Trend  : {res['trend']['trend']} (samples={res['trend']['samples']})")
+    return 0 if res["ok"] else 1
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2470,6 +2482,9 @@ def main(argv=None) -> int:
     paa = sub.add_parser("active-alliances", help="Show active cross-household alliances with gift counts")
     paa.add_argument("--limit", type=int, default=10)
     paa.set_defaults(fn=cmd_active_alliances)
+
+    pdoc = sub.add_parser("relation-doctor", help="Run unified relational diagnostics, index check & trend report")
+    pdoc.set_defaults(fn=cmd_relation_doctor)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

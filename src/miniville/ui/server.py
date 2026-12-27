@@ -1621,6 +1621,24 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/trends")
+    def relation_trends_view(window_days: int = Query(14, le=90)):
+        c = conn()
+        try:
+            from .. import relation_trends
+            return relation_trends.compute_relation_trend(c, window_days=window_days)
+        finally:
+            c.close()
+
+    @app.get("/api/relations/doctor")
+    def relation_doctor_view():
+        c = conn()
+        try:
+            from .. import relation_doctor
+            return relation_doctor.run_relation_doctor(c, apply_indexes=False)
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
