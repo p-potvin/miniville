@@ -15,7 +15,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from . import economy
+from . import economy, trust_ledger
 from .events import MAJOR, emit
 from .rng import rng_for
 from .seasons import date_of
@@ -267,11 +267,21 @@ def daily_courts(conn: sqlite3.Connection, day: int, seed: str = "miniville") ->
                 "UPDATE agent_state SET stress = MAX(0, stress - 6) WHERE agent_id IN (?, ?)",
                 (plaintiff_id, defendant_id),
             )
+            for x, y in ((plaintiff_id, defendant_id), (defendant_id, plaintiff_id)):
+                trust_ledger.adjust_trust(
+                    conn, x, y, day=day,
+                    trust_delta=2.0, grudge_delta=-3.0, reason="court_mediation",
+                )
         else:
             conn.execute(
                 "UPDATE agent_state SET stress = MAX(0, stress - 5) WHERE agent_id = ?",
                 (defendant_id,),
             )
+    elif verdict == "restitution_ordered" and plaintiff_id is not None:
+        trust_ledger.adjust_trust(
+            conn, plaintiff_id, defendant_id, day=day,
+            trust_delta=-2.5, grudge_delta=2.0, reason="court_restitution",
+        )
 
     p_name = _agent_name(conn, plaintiff_id)
     d_name = _agent_name(conn, defendant_id)
