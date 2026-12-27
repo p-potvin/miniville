@@ -29,6 +29,7 @@ from .individual import _parse_json_list, profile_of
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 MAX_KEEPSAKES_PER_AGENT = 4
 P_DAILY_CRAFT = 0.06
@@ -212,6 +213,11 @@ def gift_keepsake(conn: sqlite3.Connection, giver_id: int, recipient_id: int,
              last_met_tick = excluded.last_met_tick""",
         (lo, hi, tick),
     )
+    for x, y in ((giver_id, recipient_id), (recipient_id, giver_id)):
+        trust_ledger.adjust_trust(
+            conn, x, y, day=day,
+            trust_delta=3.5, reliability_delta=2.0, reason="heirloom_gift",
+        )
     conn.execute(
         """UPDATE agent_state
            SET fun = MIN(100, fun + 8), social = MIN(100, social + 8),
