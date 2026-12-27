@@ -1890,6 +1890,16 @@ def cmd_relation_bench(args) -> int:
     return 0
 
 
+def cmd_gossip_pulse(args) -> int:
+    from . import gossip_pulse
+    conn = dbmod.connect(args.db)
+    pulse = gossip_pulse.gossip_reputation_pulse(conn, limit=args.limit)
+    print(f"Gossip Reputation Pulse ({len(pulse)} residents):")
+    for r in pulse:
+        print(f"  - {r['name']}: {r['mentions']} mentions (+{r['positive_count']}/-{r['negative_count']}, reach {r['total_reach']})")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2400,6 +2410,10 @@ def main(argv=None) -> int:
 
     prb = sub.add_parser("relation-bench", help="Benchmark bounded relational SQLite query latency")
     prb.set_defaults(fn=cmd_relation_bench)
+
+    pgp = sub.add_parser("gossip-pulse", help="Show most-talked-about residents in recent gossip")
+    pgp.add_argument("--limit", type=int, default=10)
+    pgp.set_defaults(fn=cmd_gossip_pulse)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
