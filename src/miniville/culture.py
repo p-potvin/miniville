@@ -26,6 +26,7 @@ from .events import MINOR, NOTABLE, emit
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 ACCLAIM_THRESHOLDS = (3, 8, 15)
 
@@ -145,6 +146,10 @@ def experience_culture(conn: sqlite3.Connection, tick: int,
                      affinity = MIN(100.0, relationships.affinity + 3.0),
                      last_met_tick = excluded.last_met_tick""",
                 (lo, hi, tick),
+            )
+            trust_ledger.adjust_trust(
+                conn, vid, cid, day=day_of(tick),
+                trust_delta=1.5, reason="cultural_appreciation",
             )
         appreciated += 1
 
