@@ -25,6 +25,7 @@ from .memory import remember
 from .rng import rng_for
 from .seasons import school_in_session
 from .timekeeper import day_of
+from . import trust_ledger
 
 SCHOLARSHIP_CENTS = 10_000         # $100 conserved scholarship from town_account
 TOWN_SCHOLARSHIP_FLOOR = 200_000   # town_account must hold >= $2,000
@@ -115,6 +116,11 @@ def school_discoveries(conn: sqlite3.Connection, tick: int,
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
         )
+        for x, y in ((sid, teacher_id), (teacher_id, sid)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day_of(tick),
+                trust_delta=2.5, reliability_delta=2.0, reason="youth_mentoring",
+            )
 
     text = f"discovered a passion for {hobby} and {skill} {teacher_txt}"
     emit(conn, tick, "life_event", place_id=school_id, a=sid, b=teacher_id,

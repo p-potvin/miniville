@@ -28,6 +28,7 @@ from .db import get_meta, set_meta
 from .events import HISTORIC, NOTABLE, emit
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 from . import press
 
 SEATS = 5
@@ -233,6 +234,11 @@ def hold_election(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
                ON CONFLICT(a_id,b_id) DO UPDATE SET
                  affinity = MIN(-25.0, relationships.affinity - 15.0),
                  label = 'rival'""", (lo, hi, 20.0, -25.0))
+        for x, y in ((winner, loser), (loser, winner)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day,
+                trust_delta=-3.0, grudge_delta=4.0, reason="election_rivalry",
+            )
 
     set_meta(conn, "next_election_day", str(day + TERM_DAYS))
     summary = "; ".join(f"{s['name']} ({s['votes']} votes)" for s in seated)
@@ -476,6 +482,11 @@ def by_election_due(conn: sqlite3.Connection, tick: int, seed: str) -> list[dict
                      label = 'rival'""",
                 (lo, hi, 20.0, -25.0),
             )
+            for x, y in ((win_id, lose_id), (lose_id, win_id)):
+                trust_ledger.adjust_trust(
+                    conn, x, y, day=day_of(tick),
+                    trust_delta=-2.5, grudge_delta=3.0, reason="election_rivalry",
+                )
         emit(conn, tick, "town_event", importance=NOTABLE,
              text=f"{win['name']} won a {dist} by-election to take Seat {seat} with {votes} votes",
              tag="by_election", seat=seat, district=dist, agent_id=win_id, votes=votes)
