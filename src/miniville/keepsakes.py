@@ -215,7 +215,7 @@ def gift_keepsake(conn: sqlite3.Connection, giver_id: int, recipient_id: int,
     )
     for x, y in ((giver_id, recipient_id), (recipient_id, giver_id)):
         trust_ledger.adjust_trust(
-            conn, x, y, day=day,
+            conn, x, y, day=day_of(tick),
             trust_delta=3.5, reliability_delta=2.0, reason="heirloom_gift",
         )
     conn.execute(
