@@ -255,3 +255,53 @@ def maybe_cross_clique_summit(conn: sqlite3.Connection, day: int) -> dict[str, A
         mediator_id=int(mediator["id"]), cooled=cooled, summary=summary,
     )
     return {"held": True, "cooled": cooled, "summary": summary}
+
+
+def daily_direct_apologies(conn: sqlite3.Connection, day: int) -> dict[str, Any]:
+    """Allow up to 4 moderate grudges with positive underlying affinity to self-heal."""
+    ensure_reconciliation_schema(conn)
+    try:
+        rows = conn.execute(
+            """
+            SELECT t.a_id, t.b_id, t.grudge, r.affinity
+            FROM trust_scores t
+            JOIN relationships r
+              ON r.a_id = CASE WHEN t.a_id < t.b_id THEN t.a_id ELSE t.b_id END
+             AND r.b_id = CASE WHEN t.a_id < t.b_id THEN t.b_id ELSE t.a_id END
+            WHERE t.grudge >= 5.0 AND t.grudge < ?
+              AND r.affinity >= 10.0
+            ORDER BY r.affinity DESC, t.grudge ASC
+            LIMIT 4
+            """,
+            (MIN_GRUDGE_FOR_TRUCE,),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return {"held": False, "apologies": 0}
+
+    count = 0
+    for row in rows:
+        a_id, b_id = int(row["a_id"]), int(row["b_id"])
+        trust_ledger.adjust_trust(
+            conn, a_id, b_id, day,
+            trust_delta=3.0, grudge_delta=-5.0, reason="direct_apology",
+        )
+        names = {
+            int(nr["id"]): str(nr["name"])
+            for nr in conn.execute(
+                "SELECT id, name FROM agents WHERE id IN (?, ?)", (a_id, b_id)
+            ).fetchall()
+        }
+        summary = f"{names.get(b_id, 'Someone')} apologized directly to {names.get(a_id, 'a neighbor')}."
+        conn.execute(
+            """
+            INSERT INTO reconciliation_truces (day, mediator_id, a_id, b_id, grudge_drop, summary)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (day, b_id, min(a_id, b_id), max(a_id, b_id), 5.0, summary),
+        )
+        emit(
+            conn, day * TICKS_PER_DAY, "direct_apology",
+            a=b_id, b=a_id, importance=NOTABLE, summary=summary,
+        )
+        count += 1
+    return {"held": count > 0, "apologies": count}
