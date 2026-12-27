@@ -15,6 +15,7 @@ from .events import MINOR, NOTABLE, emit
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 MIN_LENDER_WALLET_CENTS = 300_000
 MAX_LENDER_ACTIVE_LOANS = 2
@@ -36,6 +37,18 @@ def _bump_rel(conn: sqlite3.Connection, a_id: int, b_id: int, tick: int,
              last_met_tick = excluded.last_met_tick""",
         (lo, hi, max(0.0, fam_delta), aff_delta, tick, fam_delta, aff_delta),
     )
+    day = day_of(tick)
+    if aff_delta >= 0:
+        for x, y in ((a_id, b_id), (b_id, a_id)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day,
+                trust_delta=2.0, reliability_delta=2.0, reason="loan_repaid",
+            )
+    else:
+        trust_ledger.adjust_trust(
+            conn, a_id, b_id, day=day,
+            trust_delta=-3.0, reliability_delta=-4.0, grudge_delta=3.0, reason="loan_default",
+        )
 
 
 def collect_payments(conn: sqlite3.Connection, tick: int, seed: str) -> dict[str, int]:
