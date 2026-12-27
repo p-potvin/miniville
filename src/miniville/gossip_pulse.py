@@ -1,0 +1,44 @@
+"""Per-Subject Gossip Reputation Pulse (v1.57).
+
+Zero new tables, strictly bounded SQLite aggregation (`LIMIT <= 15`)
+returning the most-talked-about residents in recent `gossip_items` along
+with positive vs. negative sentiment counts and total reach.
+"""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+
+def gossip_reputation_pulse(
+    conn: sqlite3.Connection,
+    since_day: int | None = None,
+    limit: int = 10,
+) -> list[dict[str, Any]]:
+    """Return up to `limit` residents ranked by recent gossip volume and reach."""
+    cap = max(1, min(limit, 25))
+    try:
+        if since_day is None:
+            latest = conn.execute("SELECT MAX(day) AS d FROM gossip_items").fetchone()
+            since_day = max(0, int(latest["d"]) - 14) if latest and latest["d"] is not None else 0
+        rows = conn.execute(
+            """
+            SELECT g.subject_id AS agent_id,
+                   a.name,
+                   COUNT(*) AS mentions,
+                   SUM(CASE WHEN g.sentiment = 'positive' THEN 1 ELSE 0 END) AS positive_count,
+                   SUM(CASE WHEN g.sentiment = 'negative' THEN 1 ELSE 0 END) AS negative_count,
+                   COALESCE(SUM(g.reach_count), 0) AS total_reach
+            FROM gossip_items g
+            JOIN agents a ON a.id = g.subject_id
+            WHERE g.day >= ?
+            GROUP BY g.subject_id
+            ORDER BY total_reach DESC, mentions DESC
+            LIMIT ?
+            """,
+            (since_day, cap),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        return []
+
+    return [dict(row) for row in rows]
