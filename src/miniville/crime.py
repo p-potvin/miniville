@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from . import trust_ledger
 
 from .economy import GROCERY_CENTS, RETIREMENT_AGE, town_credit
 from .enterprise import is_commercial
@@ -101,6 +102,12 @@ def _grudge(conn: sqlite3.Connection, victim: int, thief: int) -> None:
                           AND relationships.label NOT IN ('spouse','partner','widowed')
                           THEN 'rival' ELSE relationships.label END""",
         (lo, hi, -GRUDGE, GRUDGE, GRUDGE))
+    day_row = conn.execute("SELECT MAX(day) AS d FROM events").fetchone()
+    day = int(day_row["d"]) if day_row and day_row["d"] is not None else 0
+    trust_ledger.adjust_trust(
+        conn, victim, thief, day=day,
+        trust_delta=-8.0, reliability_delta=-6.0, grudge_delta=10.0, reason="crime_victim",
+    )
 
 
 def _pay(conn, cents: int, *, from_agent=None, to_agent=None,
