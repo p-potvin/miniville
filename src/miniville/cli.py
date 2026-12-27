@@ -1823,6 +1823,25 @@ def cmd_clique_gatherings(args) -> int:
     return 0
 
 
+def cmd_household_gifts(args) -> int:
+    from . import household_gifts
+    conn = dbmod.connect(args.db)
+    summ = household_gifts.household_gifts_summary(conn)
+    print(f"Household Alliance Gifts: {summ['total_gifts']} gifts · ${summ['total_cents']/100:,.2f}")
+    for r in household_gifts.list_household_gifts(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_relation_indexes(args) -> int:
+    from . import relation_indexes
+    conn = dbmod.connect(args.db)
+    res = relation_indexes.ensure_relation_indexes(conn)
+    conn.commit()
+    print(f"Relational Indexes: {res['applied']}/{res['checked']} applied (skipped: {res['skipped']})")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2309,6 +2328,13 @@ def main(argv=None) -> int:
     pcg = sub.add_parser("clique-gatherings", help="Show recent emergent clique gatherings")
     pcg.add_argument("--limit", type=int, default=10)
     pcg.set_defaults(fn=cmd_clique_gatherings)
+
+    phg = sub.add_parser("household-gifts", help="Show conserved cross-household alliance gifts")
+    phg.add_argument("--limit", type=int, default=15)
+    phg.set_defaults(fn=cmd_household_gifts)
+
+    pri = sub.add_parser("relation-indexes", help="Ensure composite SQLite relational indexes exist")
+    pri.set_defaults(fn=cmd_relation_indexes)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

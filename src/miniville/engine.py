@@ -30,6 +30,9 @@ from . import (
     relation_prune,
     trust_history,
     clique_events,
+    clique_defection,
+    household_gifts,
+    relation_indexes,
     birding,
     botany,
     ceramics,
@@ -224,7 +227,10 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["relation_prune"] = relation_prune.prune_relations(conn, day_of(tick))
     stats["clique_summit"] = reconciliation.maybe_cross_clique_summit(conn, day_of(tick))
     stats["direct_apologies"] = reconciliation.daily_direct_apologies(conn, day_of(tick))
+    relation_indexes.ensure_relation_indexes(conn)
     stats["clique_gathering"] = clique_events.daily_clique_gathering(conn, day_of(tick), seed)
+    stats["clique_exits"] = clique_defection.daily_clique_exits(conn, day_of(tick))
+    stats["household_gifts"] = household_gifts.maybe_exchange_alliance_gifts(conn, day_of(tick))
     stats["social_health"] = trust_history.record_daily_snapshot(conn, day_of(tick))
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)

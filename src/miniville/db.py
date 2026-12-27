@@ -1390,6 +1390,16 @@ CREATE TABLE IF NOT EXISTS clique_gatherings (
 );
 CREATE INDEX IF NOT EXISTS idx_clique_gatherings_day ON clique_gatherings(day DESC);
 
+CREATE TABLE IF NOT EXISTS household_gifts (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    day          INTEGER NOT NULL,
+    giver_id     INTEGER NOT NULL REFERENCES agents(id),
+    receiver_id  INTEGER NOT NULL REFERENCES agents(id),
+    amount_cents INTEGER NOT NULL,
+    summary      TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_household_gifts_day ON household_gifts(day DESC);
+
 CREATE TABLE IF NOT EXISTS social_health_log (
     day                INTEGER PRIMARY KEY,
     avg_trust          REAL NOT NULL,

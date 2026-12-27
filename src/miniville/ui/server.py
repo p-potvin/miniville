@@ -1518,6 +1518,17 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/household-gifts")
+    def household_gifts_view(limit: int = Query(15, le=50)):
+        c = conn()
+        try:
+            from .. import household_gifts
+            summ = household_gifts.household_gifts_summary(c)
+            summ["recent"] = household_gifts.list_household_gifts(c, limit=limit)
+            return summ
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()

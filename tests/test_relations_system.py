@@ -69,7 +69,7 @@ def test_relations_pipeline_and_api(tmp_path):
     conn.close()
 
     client = TestClient(create_app(db_path))
-    for path in ("/api/social-graph", "/api/trust", "/api/coalitions", "/api/gossip", "/api/reconciliation", "/api/household-alliances", "/api/mutual-aid", "/api/relations/storylines", "/api/clique-rivalries", "/api/relations/agent/1", "/api/relations/health", "/api/relations/history", "/api/relations/export", "/api/relations/pillars", "/api/clique-gatherings", "/api/relations/overview"):
+    for path in ("/api/social-graph", "/api/trust", "/api/coalitions", "/api/gossip", "/api/reconciliation", "/api/household-alliances", "/api/mutual-aid", "/api/relations/storylines", "/api/clique-rivalries", "/api/relations/agent/1", "/api/relations/health", "/api/relations/history", "/api/relations/export", "/api/relations/pillars", "/api/clique-gatherings", "/api/household-gifts", "/api/relations/overview"):
         resp = client.get(path)
         assert resp.status_code == 200, f"{path} returned {resp.status_code}"
 
@@ -86,5 +86,5 @@ def test_relations_pipeline_and_api(tmp_path):
     assert "health" in ov
 
     tv_payload = client.get("/api/tv").json()
-    for key in ("social_graph", "trust", "coalitions", "gossip", "reconciliation", "household_alliances", "mutual_aid", "relation_storylines", "clique_rivalries", "relation_health", "top_pillar"):
+    for key in ("social_graph", "trust", "coalitions", "gossip", "reconciliation", "household_alliances", "mutual_aid", "relation_storylines", "clique_rivalries", "relation_health", "top_pillar", "household_gifts"):
         assert key in tv_payload, f"missing TV key {key}"
