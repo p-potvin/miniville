@@ -29,6 +29,7 @@ from .individual import profile_of
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 DISTRICTS = tuple(RENT_BY_DISTRICT.keys())
 VIGILANCE_DECAY = 0.02
@@ -200,6 +201,11 @@ def _run_mutual_aid(conn: sqlite3.Connection, tick: int,
              last_met_tick = excluded.last_met_tick""",
         (lo, hi, tick),
     )
+    for x, y in ((did, rid), (rid, did)):
+        trust_ledger.adjust_trust(
+            conn, x, y, day=day,
+            trust_delta=2.0, reliability_delta=1.5, reason="neighborhood_kindness",
+        )
     conn.execute(
         """UPDATE district_watch
            SET cohesion = MIN(1.0, ROUND(cohesion + 0.05, 3)),
@@ -257,6 +263,11 @@ def _run_block_party(conn: sqlite3.Connection, tick: int,
              last_met_tick = excluded.last_met_tick""",
         (lo, hi, tick),
     )
+    for x, y in ((int(host["id"]), int(guest["id"])), (int(guest["id"]), int(host["id"]))):
+        trust_ledger.adjust_trust(
+            conn, x, y, day=day,
+            trust_delta=2.0, reliability_delta=1.0, reason="neighbor_visit",
+        )
     conn.execute(
         """UPDATE district_watch
            SET cohesion = MIN(1.0, ROUND(cohesion + 0.06, 3)),
