@@ -1972,6 +1972,22 @@ def cmd_relation_stats(args) -> int:
     return 0
 
 
+def cmd_relation_reasons(args) -> int:
+    from . import trust_reasons
+    conn = dbmod.connect(args.db)
+    rows = trust_reasons.top_trust_reasons(conn, limit=args.limit)
+    if not rows:
+        print("No trust_scores recorded yet.")
+        return 0
+    print(f"Top Trust Reasons (limit {args.limit}):")
+    for r in rows:
+        print(
+            f"  - {r['reason']:<26} pairs={r['pair_count']:>4} "
+            f"trust={r['avg_trust']:>5.1f} rel={r['avg_reliability']:>5.1f} grudge={r['avg_grudge']:>4.1f}"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2512,6 +2528,10 @@ def main(argv=None) -> int:
 
     prs = sub.add_parser("relation-stats", help="Show row counts across all relational SQLite tables")
     prs.set_defaults(fn=cmd_relation_stats)
+
+    prr = sub.add_parser("relation-reasons", help="Show top bounded trust_scores reasons")
+    prr.add_argument("--limit", type=int, default=15)
+    prr.set_defaults(fn=cmd_relation_reasons)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
