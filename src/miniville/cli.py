@@ -1988,6 +1988,22 @@ def cmd_relation_reasons(args) -> int:
     return 0
 
 
+def cmd_relation_leaderboard(args) -> int:
+    from . import trust_leaderboard
+    conn = dbmod.connect(args.db)
+    lb = trust_leaderboard.trust_leaderboard(conn, limit=args.limit)
+    if not lb["most_trusted"] and not lb["most_distrusted"]:
+        print("No trust_scores recorded yet.")
+        return 0
+    print(f"Most Trusted (limit {args.limit}):")
+    for r in lb["most_trusted"]:
+        print(f"  - {r['name']:<22} trust={r['avg_trust']:>5.1f} rel={r['avg_reliability']:>5.1f} raters={r['raters']}")
+    print(f"Highest Grudges (limit {args.limit}):")
+    for r in lb["most_distrusted"]:
+        print(f"  - {r['name']:<22} grudge={r['avg_grudge']:>5.1f} trust={r['avg_trust']:>5.1f} raters={r['raters']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2532,6 +2548,10 @@ def main(argv=None) -> int:
     prr = sub.add_parser("relation-reasons", help="Show top bounded trust_scores reasons")
     prr.add_argument("--limit", type=int, default=15)
     prr.set_defaults(fn=cmd_relation_reasons)
+
+    prl = sub.add_parser("relation-leaderboard", help="Show most-trusted and highest-grudge residents")
+    prl.add_argument("--limit", type=int, default=10)
+    prl.set_defaults(fn=cmd_relation_leaderboard)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
