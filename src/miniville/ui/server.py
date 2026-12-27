@@ -1576,6 +1576,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/gossip/pulse")
+    def gossip_pulse_view(limit: int = Query(10, le=25)):
+        c = conn()
+        try:
+            from .. import gossip_pulse
+            return {"pulse": gossip_pulse.gossip_reputation_pulse(c, limit=limit)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/overview")
     def relations_overview():
         c = conn()
