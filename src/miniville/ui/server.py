@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/reasons")
+    def trust_reasons_view(limit: int = Query(20, le=100)):
+        c = conn()
+        try:
+            from .. import trust_reasons
+            return {"reasons": trust_reasons.top_trust_reasons(c, limit=limit)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/audit")
     def relation_audit_view():
         c = conn()
