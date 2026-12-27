@@ -23,6 +23,7 @@ from .memory import remember
 from .rng import rng_for
 from .seasons import season_of
 from .timekeeper import day_of
+from . import trust_ledger
 
 ROYALTY_MIN_CENTS = 1_600   # $16 conserved book-signing royalty
 ROYALTY_MAX_CENTS = 2_600   # $26 conserved book-signing royalty
@@ -158,6 +159,11 @@ def run_book_club(conn: sqlite3.Connection, tick: int,
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
         )
+        for x, y in ((sel_id, author_id), (author_id, sel_id)):
+            trust_ledger.adjust_trust(
+                conn, x, y, day=day,
+                trust_delta=2.0, reliability_delta=1.0, reason="book_club_selection",
+            )
         emit(conn, tick, "life_event", place_id=venue_id, a=author_id, b=sel_id,
              importance=NOTABLE,
              text=f"signed copies of '{title}' for the Miniville Book Club at {venue_name} (${royalty_cents / 100:,.0f} royalties)",
