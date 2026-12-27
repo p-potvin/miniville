@@ -38,6 +38,8 @@ from . import (
     neighbor_checkins,
     gossip_retraction,
     clique_cooperation,
+    clique_welcome,
+    trust_decay,
     birding,
     botany,
     ceramics,
@@ -241,6 +243,8 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["neighbor_checkins"] = neighbor_checkins.daily_neighbor_checkins(conn, day_of(tick))
     stats["rumor_pushbacks"] = gossip_retraction.daily_rumor_pushback(conn, day_of(tick))
     stats["clique_cooperation"] = clique_cooperation.maybe_clique_cooperation(conn, day_of(tick))
+    stats["clique_inductions"] = clique_welcome.daily_clique_inductions(conn, day_of(tick))
+    stats["trust_drift"] = trust_decay.daily_trust_drift(conn, day_of(tick))
     stats["social_health"] = trust_history.record_daily_snapshot(conn, day_of(tick))
     stats["plans"] = rebuild_day_plans(conn, day_of(tick), seed)
     seasons.announce_day(conn, tick)

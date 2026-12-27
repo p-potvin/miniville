@@ -1880,6 +1880,16 @@ def cmd_relation_audit(args) -> int:
     return 0 if res["ok"] else 1
 
 
+def cmd_relation_bench(args) -> int:
+    from . import relation_benchmark
+    conn = dbmod.connect(args.db)
+    res = relation_benchmark.run_relation_benchmark(conn)
+    print(f"Relational Query Latency: {res['total_ms']} ms total")
+    for k, v in res["timings_ms"].items():
+        print(f"  - {k}: {v} ms")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2387,6 +2397,9 @@ def main(argv=None) -> int:
 
     pra = sub.add_parser("relation-audit", help="Run fast SQLite relational integrity & wallet sanity audit")
     pra.set_defaults(fn=cmd_relation_audit)
+
+    prb = sub.add_parser("relation-bench", help="Benchmark bounded relational SQLite query latency")
+    prb.set_defaults(fn=cmd_relation_bench)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
