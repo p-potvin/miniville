@@ -22,6 +22,7 @@ from .events import MINOR, NOTABLE, emit
 from .memory import remember
 from .rng import rng_for
 from .timekeeper import day_of
+from . import trust_ledger
 
 TARGET_PET_HOUSEHOLD_RATIO = 0.35
 
@@ -224,6 +225,11 @@ def due(conn: sqlite3.Connection, tick: int,
                      last_met_tick = excluded.last_met_tick""",
                 (lo, hi, tick),
             )
+            for x, y in ((a1, a2), (a2, a1)):
+                trust_ledger.adjust_trust(
+                    conn, x, y, day=day_of(tick),
+                    trust_delta=1.5, reason="pet_playdate",
+                )
             text = (
                 f"stopped to chat with {p2['owner_name']} at {pname} while walking "
                 f"{p1['name']} ({p1['breed']}) and {p2['name']} ({p2['breed']})"
@@ -262,6 +268,11 @@ def due(conn: sqlite3.Connection, tick: int,
                      last_met_tick = excluded.last_met_tick""",
                 (lo, hi, tick),
             )
+            for x, y in ((owner_id, fid), (fid, owner_id)):
+                trust_ledger.adjust_trust(
+                    conn, x, y, day=day_of(tick),
+                    trust_delta=3.0, reliability_delta=2.0, reason="pet_sitting",
+                )
             text = (
                 f"found {chosen['owner_name']}'s {chosen['breed']} {chosen['name']} "
                 f"wandering down the block and brought them safely home"
