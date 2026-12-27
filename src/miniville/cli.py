@@ -1803,6 +1803,72 @@ def cmd_relation_export(args) -> int:
     return 0
 
 
+def cmd_social_pillars(args) -> int:
+    from . import social_influence
+    conn = dbmod.connect(args.db)
+    pillars = social_influence.top_social_pillars(conn, limit=args.limit)
+    print(f"Top Social Pillars ({len(pillars)}):")
+    for p in pillars:
+        print(f"  - {p['name']}: score {p['social_capital']} (trust:{p['trusted_by_count']} truces:{p['truces_mediated']} aid:{p['aid_given_count']})")
+    return 0
+
+
+def cmd_clique_gatherings(args) -> int:
+    from . import clique_events
+    conn = dbmod.connect(args.db)
+    summ = clique_events.clique_gatherings_summary(conn)
+    print(f"Clique Gatherings: {summ['total_gatherings']} events · {summ['total_attendees']} attendees")
+    for r in clique_events.list_clique_gatherings(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_household_gifts(args) -> int:
+    from . import household_gifts
+    conn = dbmod.connect(args.db)
+    summ = household_gifts.household_gifts_summary(conn)
+    print(f"Household Alliance Gifts: {summ['total_gifts']} gifts · ${summ['total_cents']/100:,.2f}")
+    for r in household_gifts.list_household_gifts(conn, limit=args.limit):
+        print(f"  day {r['day'] + 1}: {r['summary']}")
+    return 0
+
+
+def cmd_relation_indexes(args) -> int:
+    from . import relation_indexes
+    conn = dbmod.connect(args.db)
+    res = relation_indexes.ensure_relation_indexes(conn)
+    conn.commit()
+    print(f"Relational Indexes: {res['applied']}/{res['checked']} applied (skipped: {res['skipped']})")
+    return 0
+
+
+def cmd_household_solidarity(args) -> int:
+    from . import household_solidarity
+    conn = dbmod.connect(args.db)
+    items = household_solidarity.household_solidarity_ranking(conn, limit=args.limit)
+    print(f"Household Solidarity ({len(items)} multi-member homes):")
+    for h in items:
+        print(f"  - {h['household_name']}: score {h['solidarity_score']} (aff:{h['avg_affinity']} trust:{h['avg_trust']} grudge:{h['avg_grudge']})")
+    return 0
+
+
+def cmd_relation_digest(args) -> int:
+    from . import relation_digest
+    conn = dbmod.connect(args.db)
+    print(relation_digest.format_relation_digest(relation_digest.build_relation_digest(conn)))
+    return 0
+
+
+def cmd_trust_asymmetries(args) -> int:
+    from . import trust_reciprocity
+    conn = dbmod.connect(args.db)
+    gaps = trust_reciprocity.find_trust_asymmetries(conn, limit=args.limit)
+    print(f"Trust Asymmetries ({len(gaps)}):")
+    for g in gaps:
+        print(f"  - {g['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2281,6 +2347,32 @@ def main(argv=None) -> int:
     prex.add_argument("--out", default="", help="Optional output file path")
     prex.add_argument("--limit", type=int, default=20)
     prex.set_defaults(fn=cmd_relation_export)
+
+    psp = sub.add_parser("social-pillars", help="Show top village pillars by trust-weighted social capital")
+    psp.add_argument("--limit", type=int, default=10)
+    psp.set_defaults(fn=cmd_social_pillars)
+
+    pcg = sub.add_parser("clique-gatherings", help="Show recent emergent clique gatherings")
+    pcg.add_argument("--limit", type=int, default=10)
+    pcg.set_defaults(fn=cmd_clique_gatherings)
+
+    phg = sub.add_parser("household-gifts", help="Show conserved cross-household alliance gifts")
+    phg.add_argument("--limit", type=int, default=15)
+    phg.set_defaults(fn=cmd_household_gifts)
+
+    pri = sub.add_parser("relation-indexes", help="Ensure composite SQLite relational indexes exist")
+    pri.set_defaults(fn=cmd_relation_indexes)
+
+    phs = sub.add_parser("household-solidarity", help="Show internal household solidarity rankings")
+    phs.add_argument("--limit", type=int, default=15)
+    phs.set_defaults(fn=cmd_household_solidarity)
+
+    prd = sub.add_parser("relation-digest", help="Print unified relational health & storylines digest")
+    prd.set_defaults(fn=cmd_relation_digest)
+
+    pta = sub.add_parser("trust-asymmetries", help="Show sharpest one-sided trust imbalances")
+    pta.add_argument("--limit", type=int, default=10)
+    pta.set_defaults(fn=cmd_trust_asymmetries)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

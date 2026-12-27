@@ -899,6 +899,41 @@ def _safe_relation_health(conn: sqlite3.Connection) -> dict[str, Any] | None:
         return None
 
 
+def _safe_top_pillar(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import social_influence
+        rows = social_influence.top_social_pillars(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_latest_household_gift(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import household_gifts
+        rows = household_gifts.list_household_gifts(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
+def _safe_household_solidarity(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import household_solidarity
+        return household_solidarity.solidarity_summary(conn)
+    except Exception:
+        return None
+
+
+def _safe_top_asymmetry(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import trust_reciprocity
+        rows = trust_reciprocity.find_trust_asymmetries(conn, limit=1)
+        return rows[0] if rows else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
@@ -1706,6 +1741,10 @@ def tv_director_snapshot(conn: sqlite3.Connection,
         "relation_storylines": _safe_relation_storylines(conn),
         "clique_rivalries": _safe_latest_clique_rivalry(conn),
         "relation_health": _safe_relation_health(conn),
+        "top_pillar": _safe_top_pillar(conn),
+        "household_gifts": _safe_latest_household_gift(conn),
+        "household_solidarity": _safe_household_solidarity(conn),
+        "trust_asymmetry": _safe_top_asymmetry(conn),
         "holiday": holiday.name if holiday else None,
         "sky": _sky_state(tod, season),
         "vitality": {

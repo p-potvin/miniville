@@ -70,3 +70,25 @@ def test_cross_clique_summit_cools_rivalry_links(tmp_path):
     g = c.execute("SELECT grudge FROM trust_scores WHERE a_id=? AND b_id=?", (a1, b1)).fetchone()["grudge"]
     assert g == 8.0
     c.close()
+
+
+def test_direct_apology_heals_moderate_grudge(tmp_path):
+    p = tmp_path / "apol.db"
+    c = dbmod.connect(p)
+    c.execute("INSERT INTO agents (name, age, sex, alive, is_child) VALUES ('Alice', 30, 'F', 1, 0)")
+    a = c.execute("SELECT last_insert_rowid() AS id").fetchone()["id"]
+    c.execute("INSERT INTO agents (name, age, sex, alive, is_child) VALUES ('Bob', 31, 'M', 1, 0)")
+    b = c.execute("SELECT last_insert_rowid() AS id").fetchone()["id"]
+    c.execute(
+        "INSERT INTO relationships (a_id, b_id, familiarity, affinity, label) VALUES (?, ?, 50, 25.0, 'friend')",
+        (min(a, b), max(a, b)),
+    )
+    trust_ledger.adjust_trust(c, a, b, day=1, trust_delta=-4.0, grudge_delta=8.0, reason="snub")
+    c.commit()
+
+    res = reconciliation.daily_direct_apologies(c, day=2)
+    assert res["held"] is True and res["apologies"] == 1
+    row = c.execute("SELECT trust, grudge FROM trust_scores WHERE a_id=? AND b_id=?", (a, b)).fetchone()
+    assert row["grudge"] == 3.0
+    assert row["trust"] == 49.0
+    c.close()
