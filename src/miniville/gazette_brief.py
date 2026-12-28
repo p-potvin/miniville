@@ -1,0 +1,61 @@
+"""Bounded Weekly Civic, Resilience & Regional Press Digest (v3.08).
+
+Pulls together live summaries from four interconnected modules into one
+observer-friendly briefing for the API, CLI, and Gazette:
+- ``outside_world`` (latest freight, supply, prices, visitors, migration)
+- ``civic_guarantees`` (loans rescued, peace bonds, fragile-tie strain)
+- ``civic_resilience`` (completed upgrades, recent emergency responses)
+- ``civic_reputation`` (top civic leaders for town council context)
+
+All queries are SQLite-indexed and strictly bounded (O(1) RAM).
+"""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+from . import civic_guarantees, civic_reputation, civic_resilience, outside_world
+
+
+def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, Any]:
+    """Build a bounded cross-system briefing for press, API, and CLI consumers."""
+    lim = max(1, min(int(limit), 20))
+    ow_latest = outside_world.latest_status(conn)
+    ow_hist = outside_world.recent_history(conn, limit=min(lim, 7))
+    guarantees = civic_guarantees.guarantees_summary(conn)
+    resilience = civic_resilience.resilience_status(conn, limit=lim)
+    leaders = civic_reputation.candidate_civic_cards(conn, limit=lim)
+
+    headlines: list[str] = []
+    if resilience["active_upgrades"]:
+        latest_up = resilience["active_upgrades"][-1]
+        headlines.append(
+            f"Modernization: {latest_up['label']} active since Day {latest_up['completed_day']}."
+        )
+    if ow_latest:
+        headlines.append(
+            f"Regional Desk: {ow_latest['summary']}."
+        )
+    if guarantees["loans_rescued"] or guarantees["peace_bonds_posted"]:
+        headlines.append(
+            f"Civic Solidarity: {guarantees['loans_rescued']} loans rescued and "
+            f"{guarantees['peace_bonds_posted']} peace bonds posted "
+            f"(${guarantees['total_backed_cents'] / 100:.2f} backed)."
+        )
+    if resilience["recent_emergencies"]:
+        em = resilience["recent_emergencies"][0]
+        headlines.append(f"Emergency Desk: {em['summary']}.")
+
+    return {
+        "headlines": headlines,
+        "regional_latest": ow_latest,
+        "regional_days": len(ow_hist),
+        "guarantees": guarantees,
+        "resilience": {
+            "upgrade_count": resilience["upgrade_count"],
+            "total_track_steps": resilience["total_track_steps"],
+            "active_upgrades": resilience["active_upgrades"],
+            "recent_emergencies": resilience["recent_emergencies"],
+        },
+        "top_civic_leaders": leaders,
+    }

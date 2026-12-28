@@ -2292,6 +2292,18 @@ def cmd_relation_isolated(args) -> int:
     return 0
 
 
+def cmd_gazette_brief(args) -> int:
+    from . import gazette_brief
+    conn = dbmod.connect(args.db)
+    brief = gazette_brief.build_civic_brief(conn, limit=args.limit)
+    print("Miniville Gazette — Civic & Regional Brief:")
+    for line in brief["headlines"]:
+        print(f"  * {line}")
+    if not brief["headlines"]:
+        print("  (no civic or regional bulletins yet)")
+    return 0
+
+
 def cmd_civic_reputation(args) -> int:
     from . import civic_reputation
     conn = dbmod.connect(args.db)
@@ -2997,6 +3009,9 @@ def main(argv=None) -> int:
     pr_iso.add_argument("--limit", type=int, default=15)
     pr_iso.add_argument("--min-trust", type=float, default=55.0)
     pr_iso.set_defaults(fn=cmd_relation_isolated)
+    pgb = sub.add_parser("gazette-brief", help="Show unified civic, resilience, and regional press brief")
+    pgb.add_argument("--limit", type=int, default=5)
+    pgb.set_defaults(fn=cmd_gazette_brief)
     pcrep = sub.add_parser("civic-reputation", help="Show cross-system civic reputation rankings for elections")
     pcrep.add_argument("--limit", type=int, default=12)
     pcrep.set_defaults(fn=cmd_civic_reputation)
