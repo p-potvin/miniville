@@ -2240,6 +2240,24 @@ def cmd_relation_hotspots(args) -> int:
     return 0
 
 
+def cmd_relation_bonds(args) -> int:
+    from . import trust_bonds
+    conn = dbmod.connect(args.db)
+    rows = trust_bonds.mutual_bonds(
+        conn, limit=args.limit, min_trust=args.min_trust, max_grudge=args.max_grudge
+    )
+    if not rows:
+        print("No mutual high-trust bonds matching filter.")
+        return 0
+    print(f"Mutual Bonds (limit {args.limit}, min_trust {args.min_trust}, max_grudge {args.max_grudge}):")
+    for r in rows:
+        print(
+            f"  - {r['a_name']} <-> {r['b_name']}: strength={r['bond_strength']:.1f} "
+            f"(trust={r['a_trust_b']:.1f}/{r['b_trust_a']:.1f}, rel={r['avg_reliability']:.1f})"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2859,6 +2877,12 @@ def main(argv=None) -> int:
     pr_hot.add_argument("--limit", type=int, default=15)
     pr_hot.add_argument("--min-grudge", type=float, default=10.0)
     pr_hot.set_defaults(fn=cmd_relation_hotspots)
+
+    pr_bonds = sub.add_parser("relation-bonds", help="Show strongest mutual trusted bonds")
+    pr_bonds.add_argument("--limit", type=int, default=15)
+    pr_bonds.add_argument("--min-trust", type=float, default=65.0)
+    pr_bonds.add_argument("--max-grudge", type=float, default=5.0)
+    pr_bonds.set_defaults(fn=cmd_relation_bonds)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
