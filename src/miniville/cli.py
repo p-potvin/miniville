@@ -2084,6 +2084,17 @@ def cmd_relation_reliability(args) -> int:
     return 0
 
 
+def cmd_relation_distribution(args) -> int:
+    from . import trust_distribution
+    conn = dbmod.connect(args.db)
+    res = trust_distribution.trust_histogram(conn)
+    print(f"Trust Distribution ({res['total_pairs']} living pairs, {res['grudge_pairs']} with grudge >= 10):")
+    for b in res["buckets"]:
+        bar = "#" * int(round(b["share"] * 20))
+        print(f"  - {b['bucket']:<8} {b['count']:>4} ({b['share'] * 100:>5.1f}%) {bar}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2655,6 +2666,9 @@ def main(argv=None) -> int:
     pr_rel = sub.add_parser("relation-reliability", help="Show most and least reliable residents")
     pr_rel.add_argument("--limit", type=int, default=10)
     pr_rel.set_defaults(fn=cmd_relation_reliability)
+
+    pr_dist = sub.add_parser("relation-distribution", help="Show 5-bucket histogram of living trust scores")
+    pr_dist.set_defaults(fn=cmd_relation_distribution)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
