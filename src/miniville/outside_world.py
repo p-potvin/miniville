@@ -159,10 +159,13 @@ def daily_outside_pulse(
     prev_supply = _prev_supply(conn, day_i)
     rng = rng_for(seed or "miniville", "outside_world", day_i)
 
-    # Freight arrival depends on weather severity
+    # Freight arrival depends on weather severity and autonomous shuttle upgrade
+    from . import civic_resilience
+    shuttle_active = civic_resilience.is_upgrade_active(conn, "autonomous_freight_shuttle")
     roll = rng.random()
     if severity >= 2:
-        freight_status = "halted" if roll < 0.55 else "delayed"
+        halt_prob = 0.20 if shuttle_active else 0.55
+        freight_status = "halted" if roll < halt_prob else "delayed"
     elif severity == 1:
         freight_status = "delayed" if roll < 0.35 else "arrived"
     else:
