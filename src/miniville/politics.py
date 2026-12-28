@@ -135,7 +135,11 @@ def hold_election(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     from .conflict import influence_of
     # influence compounds: a councillor who already has money, a seat and a
     # flock is harder to unseat than a well-liked newcomer
+    from . import civic_reputation
     infl = {c["id"]: influence_of(conn, c["id"]) for c in candidates}
+    civic_bonus = {c["id"]: civic_reputation.civic_record(conn, c["id"])["civic_bonus"] for c in candidates}
+    mood = civic_reputation.market_mood_context(conn)
+    civic_mult = 1.35 if mood["strained"] else 1.0
     endorsed = press.endorse_candidates(conn, candidates)
     endorse_reach = press.reach(conn)
     endorsed_ids = set(endorsed.values())
@@ -157,6 +161,8 @@ def hold_election(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
                 score += 0.5
             if c["id"] in endorsed_ids:
                 score += press.ENDORSEMENT_BOOST * endorse_reach
+            score += civic_bonus[c["id"]] * civic_mult
+            score += civic_reputation.voter_trust_tilt(conn, v["id"], c["id"])
             score += r.random() * 0.8             # the unpredictable voter
             if score > best_score:
                 best, best_score = c["id"], score
