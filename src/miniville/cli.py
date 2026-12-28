@@ -2068,6 +2068,22 @@ def cmd_relation_pair(args) -> int:
     return 0
 
 
+def cmd_relation_reliability(args) -> int:
+    from . import trust_reliability
+    conn = dbmod.connect(args.db)
+    res = trust_reliability.reliability_rankings(conn, limit=args.limit)
+    if not res["most_reliable"] and not res["least_reliable"]:
+        print("No trust_scores recorded yet.")
+        return 0
+    print(f"Most Reliable (limit {args.limit}):")
+    for r in res["most_reliable"]:
+        print(f"  - {r['name']:<22} rel={r['avg_reliability']:>5.1f} trust={r['avg_trust']:>5.1f} raters={r['raters']}")
+    print(f"Least Reliable (limit {args.limit}):")
+    for r in res["least_reliable"]:
+        print(f"  - {r['name']:<22} rel={r['avg_reliability']:>5.1f} grudge={r['avg_grudge']:>4.1f} raters={r['raters']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2635,6 +2651,10 @@ def main(argv=None) -> int:
     prp.add_argument("a_id", type=int)
     prp.add_argument("b_id", type=int)
     prp.set_defaults(fn=cmd_relation_pair)
+
+    pr_rel = sub.add_parser("relation-reliability", help="Show most and least reliable residents")
+    pr_rel.add_argument("--limit", type=int, default=10)
+    pr_rel.set_defaults(fn=cmd_relation_reliability)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
