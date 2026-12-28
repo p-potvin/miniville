@@ -2053,6 +2053,21 @@ def cmd_relation_grudges(args) -> int:
     return 0
 
 
+def cmd_relation_pair(args) -> int:
+    from . import trust_pair
+    conn = dbmod.connect(args.db)
+    res = trust_pair.inspect_pair(conn, args.a_id, args.b_id)
+    print(f"Pair: {res['a_name']} (#{res['a_id']}) <-> {res['b_name']} (#{res['b_id']})")
+    print(f"  mutual trust={res['mutual_trust']:.1f} · asymmetry={res['asymmetry']:.1f}")
+    ab, ba = res["a_to_b"], res["b_to_a"]
+    print(f"  {res['a_name']} -> {res['b_name']}: trust={ab['trust']:.1f} rel={ab['reliability']:.1f} grudge={ab['grudge']:.1f} [{ab['reason']}]")
+    print(f"  {res['b_name']} -> {res['a_name']}: trust={ba['trust']:.1f} rel={ba['reliability']:.1f} grudge={ba['grudge']:.1f} [{ba['reason']}]")
+    if res["relationship"]:
+        rel = res["relationship"]
+        print(f"  relationship: {rel['label']} · aff={rel['affinity']:.1f} fam={rel['familiarity']:.1f} interactions={rel['interactions']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2615,6 +2630,11 @@ def main(argv=None) -> int:
     prg.add_argument("--limit", type=int, default=15)
     prg.add_argument("--min-grudge", type=float, default=10.0)
     prg.set_defaults(fn=cmd_relation_grudges)
+
+    prp = sub.add_parser("relation-pair", help="Inspect bidirectional trust between two residents")
+    prp.add_argument("a_id", type=int)
+    prp.add_argument("b_id", type=int)
+    prp.set_defaults(fn=cmd_relation_pair)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
