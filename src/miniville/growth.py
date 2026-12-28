@@ -107,6 +107,24 @@ def _give_job(conn: sqlite3.Connection, agent_id: int, occupation: str, r,
     return place_id
 
 
+def effective_immigration_cap(conn: sqlite3.Connection, base_n: int) -> int:
+    """Adjust requested immigration batch size using regional migration pressure."""
+    n = max(0, int(base_n))
+    if n == 0:
+        return 0
+    try:
+        row = conn.execute(
+            "SELECT migration_pressure FROM outside_world_log ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if row and row["migration_pressure"] is not None:
+            mp = max(-1.0, min(1.0, float(row["migration_pressure"])))
+            scale = 1.0 + 0.5 * mp
+            return max(1, int(round(n * scale))) if mp > -0.8 else 0
+    except sqlite3.OperationalError:
+        pass
+    return n
+
+
 def immigrate(conn: sqlite3.Connection, n: int, tick: int, seed: str,
               dataset_dir: str = r"E:\Nemotron-Personas-USA") -> int:
     """Move `n` unused dataset personas into town. Returns how many arrived."""
