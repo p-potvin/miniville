@@ -218,6 +218,13 @@ def daily_relief(
                WHERE agent_id = ?""",
             (payout, int(rec["id"])),
         )
+        from . import trust_ledger
+        if int(rec["id"]) != organizer_id:
+            trust_ledger.adjust_trust(
+                conn, int(rec["id"]), organizer_id, day=day_i,
+                trust_delta=2.5, reliability_delta=2.0,
+                reason="relief_organizer",
+            )
 
     distributed_cents = raised_cents
     year, _, _ = date_of(day_i)
