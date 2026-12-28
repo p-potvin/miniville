@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/brief")
+    def trust_brief_view(limit: int = Query(5, le=20)):
+        c = conn()
+        try:
+            from .. import trust_brief
+            return trust_brief.relations_brief(c, limit=limit)
+        finally:
+            c.close()
+
     @app.get("/api/relations/dormant")
     def trust_dormant_view(
         limit: int = Query(15, le=100),
