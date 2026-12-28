@@ -246,21 +246,23 @@ def daily_outside_pulse(
 
     if freight_status == "halted":
         emit(
-            conn, eff_tick, NOTABLE, "outside_world",
-            f"Supply disruption: {summary}.",
-            data={"freight_status": freight_status, "supply_index": supply_index, "price_multiplier": price_multiplier},
+            conn, eff_tick, "town_event",
+            importance=NOTABLE, text=f"Supply disruption: {summary}.",
+            tag="outside_world", freight_status=freight_status,
+            supply_index=supply_index, price_multiplier=price_multiplier,
         )
     elif visitors >= 30:
         emit(
-            conn, eff_tick, NOTABLE, "outside_world",
-            f"Tourism peak: {visitors} regional visitors arrived in Miniville ({cargo}).",
-            data={"visitors": visitors, "season": season},
+            conn, eff_tick, "town_event",
+            importance=NOTABLE,
+            text=f"Tourism peak: {visitors} regional visitors arrived in Miniville ({cargo}).",
+            tag="outside_world", visitors=visitors, season=season,
         )
     elif freight_status == "delayed":
         emit(
-            conn, eff_tick, MINOR, "outside_world",
-            f"Freight delayed: {summary}.",
-            data={"freight_status": freight_status, "supply_index": supply_index},
+            conn, eff_tick, "town_event",
+            importance=MINOR, text=f"Freight delayed: {summary}.",
+            tag="outside_world", freight_status=freight_status, supply_index=supply_index,
         )
 
     return {
