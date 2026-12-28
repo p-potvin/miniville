@@ -2095,6 +2095,22 @@ def cmd_relation_distribution(args) -> int:
     return 0
 
 
+def cmd_relation_asymmetry(args) -> int:
+    from . import trust_asymmetry
+    conn = dbmod.connect(args.db)
+    rows = trust_asymmetry.asymmetric_pairs(conn, limit=args.limit, min_gap=args.min_gap)
+    if not rows:
+        print("No asymmetric trust pairs matching filter.")
+        return 0
+    print(f"Asymmetric Trust Pairs (limit {args.limit}, min_gap {args.min_gap}):")
+    for r in rows:
+        print(
+            f"  - {r['a_name']} ({r['a_to_b_trust']:.1f}) <-> {r['b_name']} ({r['b_to_a_trust']:.1f}) "
+            f"gap={r['gap']:.1f} [more trusting: {r['more_trusting']}]"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2669,6 +2685,11 @@ def main(argv=None) -> int:
 
     pr_dist = sub.add_parser("relation-distribution", help="Show 5-bucket histogram of living trust scores")
     pr_dist.set_defaults(fn=cmd_relation_distribution)
+
+    pr_asym = sub.add_parser("relation-asymmetry", help="Show most lopsided trust pairs")
+    pr_asym.add_argument("--limit", type=int, default=15)
+    pr_asym.add_argument("--min-gap", type=float, default=15.0)
+    pr_asym.set_defaults(fn=cmd_relation_asymmetry)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
