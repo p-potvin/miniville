@@ -297,9 +297,13 @@ def originate_loans(conn: sqlite3.Connection, tick: int, seed: str) -> int:
             and lent_counts.get(ld["id"], 0) < MAX_LENDER_ACTIVE_LOANS
             and (min(ld["id"], borrower_id), max(ld["id"], borrower_id)) not in rivals
         ]
+        eligible_lenders = rank_eligible_lenders(conn, eligible_lenders, borrower_id)
         if not eligible_lenders:
             continue
-        lender = r.choice(eligible_lenders[:5])
+        lender = eligible_lenders[0] if len(eligible_lenders) == 1 else r.choice(eligible_lenders[:3])
+        boosted = civic_credit_bonus_cents(conn, borrower_id, principal)
+        if lender["money_cents"] >= boosted + 150_000:
+            principal = boosted
         lender_id = int(lender["id"])
         lender["money_cents"] -= principal
         lent_counts[lender_id] = lent_counts.get(lender_id, 0) + 1
