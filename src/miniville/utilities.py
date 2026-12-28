@@ -173,7 +173,11 @@ def daily_utilities(
     solar_mw = base_cap * 0.36 * solar_factor
     backup_mw = base_cap * 0.28 * backup_factor
 
-    supply_mw = round(max(1.0, hydro_mw + solar_mw + backup_mw + r.uniform(-0.10, 0.10)), 2)
+    from . import civic_resilience
+    battery_mw = 0.35 if civic_resilience.is_upgrade_active(conn, 'municipal_battery_bank') else 0.0
+    if civic_resilience.is_upgrade_active(conn, 'predictive_grid_ai'):
+        demand_mw = round(max(0.5, demand_mw * 0.92), 2)
+    supply_mw = round(max(1.0, hydro_mw + solar_mw + backup_mw + battery_mw + r.uniform(-0.10, 0.10)), 2)
     renewable_pct = round(min(100.0, max(0.0, 100.0 * (hydro_mw + solar_mw) / supply_mw)), 1)
 
     ratio = supply_mw / demand_mw
