@@ -2258,6 +2258,24 @@ def cmd_relation_bonds(args) -> int:
     return 0
 
 
+def cmd_relation_fragile(args) -> int:
+    from . import trust_fragile
+    conn = dbmod.connect(args.db)
+    rows = trust_fragile.fragile_ties(
+        conn, limit=args.limit, min_trust=args.min_trust, max_reliability=args.max_reliability
+    )
+    if not rows:
+        print("No fragile trust ties matching filter.")
+        return 0
+    print(f"Fragile Ties (limit {args.limit}, min_trust {args.min_trust}, max_rel {args.max_reliability}):")
+    for r in rows:
+        print(
+            f"  - {r['a_name']} -> {r['b_name']}: gap={r['fragility_gap']:.1f} "
+            f"(trust={r['trust']:.1f}, rel={r['reliability']:.1f}, {r['reason']})"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2883,6 +2901,12 @@ def main(argv=None) -> int:
     pr_bonds.add_argument("--min-trust", type=float, default=65.0)
     pr_bonds.add_argument("--max-grudge", type=float, default=5.0)
     pr_bonds.set_defaults(fn=cmd_relation_bonds)
+
+    pr_frag = sub.add_parser("relation-fragile", help="Show high-trust yet unreliable ties")
+    pr_frag.add_argument("--limit", type=int, default=15)
+    pr_frag.add_argument("--min-trust", type=float, default=60.0)
+    pr_frag.add_argument("--max-reliability", type=float, default=45.0)
+    pr_frag.set_defaults(fn=cmd_relation_fragile)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
