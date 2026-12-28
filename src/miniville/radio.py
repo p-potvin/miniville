@@ -217,3 +217,24 @@ def radio_summary(conn: sqlite3.Connection) -> dict[str, Any]:
         "live_music_sessions": int(music),
         "recent": list_broadcasts(conn, limit=15),
     }
+
+
+def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Return a concise WMNV 94.3 FM on-air civic & regional bulletin (bounded, O(1) RAM)."""
+    from . import civic_resilience, outside_world
+    lines: list[str] = []
+    ow = outside_world.latest_status(conn)
+    if ow:
+        lines.append(f"Regional Wire: {ow['summary']}.")
+    res = civic_resilience.resilience_status(conn, limit=1)
+    if res["active_upgrades"]:
+        u = res["active_upgrades"][-1]
+        lines.append(f"Grid & Tech Update: {u['label']} online ({u['effect_summary']}).")
+    if res["recent_emergencies"]:
+        e = res["recent_emergencies"][0]
+        lines.append(f"Emergency Alert: {e['summary']}.")
+    return {
+        "station": "WMNV 94.3 FM",
+        "bulletins": lines,
+        "count": len(lines),
+    }
