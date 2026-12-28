@@ -1558,6 +1558,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/civic/reputation")
+    def civic_reputation_view(limit: int = Query(12, le=50)):
+        c = conn()
+        try:
+            from .. import civic_reputation
+            return {
+                "market_mood": civic_reputation.market_mood_context(c),
+                "candidates": civic_reputation.candidate_civic_cards(c, limit=limit),
+            }
+        finally:
+            c.close()
+
     @app.get("/api/civic/resilience")
     def civic_resilience_view(limit: int = Query(15, le=50)):
         c = conn()

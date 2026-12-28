@@ -2292,6 +2292,24 @@ def cmd_relation_isolated(args) -> int:
     return 0
 
 
+def cmd_civic_reputation(args) -> int:
+    from . import civic_reputation
+    conn = dbmod.connect(args.db)
+    mood = civic_reputation.market_mood_context(conn)
+    cards = civic_reputation.candidate_civic_cards(conn, limit=args.limit)
+    print(
+        f"Civic Reputation (supply={mood['supply_index']:.2f} "
+        f"freight={mood['freight_status']} strained={mood['strained']}):"
+    )
+    for r in cards:
+        print(
+            f"  - {r['name']:<22} bonus={r['civic_bonus']:.2f} standing={r['standing']:>2} "
+            f"loans={r['loans_backed']} bonds={r['peace_bonds']} truces={r['truces_brokered']} "
+            f"rescues={r['brigade_rescues']}"
+        )
+    return 0
+
+
 def cmd_civic_resilience(args) -> int:
     from . import civic_resilience
     conn = dbmod.connect(args.db)
@@ -2979,6 +2997,9 @@ def main(argv=None) -> int:
     pr_iso.add_argument("--limit", type=int, default=15)
     pr_iso.add_argument("--min-trust", type=float, default=55.0)
     pr_iso.set_defaults(fn=cmd_relation_isolated)
+    pcrep = sub.add_parser("civic-reputation", help="Show cross-system civic reputation rankings for elections")
+    pcrep.add_argument("--limit", type=int, default=12)
+    pcrep.set_defaults(fn=cmd_civic_reputation)
     pcr = sub.add_parser("civic-resilience", help="Show emergency resilience responses and modernization upgrades")
     pcr.add_argument("--limit", type=int, default=15)
     pcr.set_defaults(fn=cmd_civic_resilience)
