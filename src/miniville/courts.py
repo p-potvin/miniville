@@ -280,8 +280,20 @@ def daily_courts(conn: sqlite3.Connection, day: int, seed: str = "miniville") ->
     elif verdict == "restitution_ordered" and plaintiff_id is not None:
         trust_ledger.adjust_trust(
             conn, plaintiff_id, defendant_id, day=day,
-            trust_delta=-2.5, grudge_delta=2.0, reason="court_restitution",
+            trust_delta=-2.5,
+            reliability_delta=0.5 if restitution_cents > 0 else -1.0,
+            grudge_delta=1.0 if restitution_cents > 0 else 2.5,
+            reason="court_restitution",
         )
+
+    if verdict in ("mediated_settlement", "restitution_ordered") and judge_id is not None:
+        for party_id in (plaintiff_id, defendant_id):
+            if party_id is not None and party_id != judge_id:
+                trust_ledger.adjust_trust(
+                    conn, party_id, judge_id, day=day,
+                    trust_delta=1.5, reliability_delta=1.5,
+                    reason="court_presiding",
+                )
 
     p_name = _agent_name(conn, plaintiff_id)
     d_name = _agent_name(conn, defendant_id)
