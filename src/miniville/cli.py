@@ -2292,6 +2292,24 @@ def cmd_relation_isolated(args) -> int:
     return 0
 
 
+def cmd_civic_guarantees(args) -> int:
+    from . import civic_guarantees
+    conn = dbmod.connect(args.db)
+    summary = civic_guarantees.guarantees_summary(conn)
+    rows = civic_guarantees.recent_guarantees(conn, limit=args.limit, kind=args.kind)
+    print(
+        f"Civic Guarantees: total={summary['total_events']} "
+        f"loans_rescued={summary['loans_rescued']} "
+        f"peace_bonds={summary['peace_bonds_posted']} "
+        f"strain_alerts={summary['strain_alerts']} "
+        f"backed=${summary['total_backed_cents'] / 100:.2f}"
+    )
+    for r in rows:
+        amt = f"${r['amount_cents'] / 100:.2f}" if r["amount_cents"] else "-"
+        print(f"  - Day {r['day']:>3} [{r['kind']:<14}] {amt:>8}  {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2928,6 +2946,10 @@ def main(argv=None) -> int:
     pr_iso.add_argument("--limit", type=int, default=15)
     pr_iso.add_argument("--min-trust", type=float, default=55.0)
     pr_iso.set_defaults(fn=cmd_relation_isolated)
+    pcg = sub.add_parser("civic-guarantees", help="Show trust-backed loan guarantees, peace bonds, and strain alerts")
+    pcg.add_argument("--limit", type=int, default=20)
+    pcg.add_argument("--kind", choices=["loan_cosign", "peace_bond", "fragile_strain"], default=None)
+    pcg.set_defaults(fn=cmd_civic_guarantees)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

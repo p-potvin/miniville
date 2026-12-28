@@ -1558,6 +1558,21 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/civic/guarantees")
+    def civic_guarantees_view(
+        limit: int = Query(20, le=50),
+        kind: str | None = Query(None),
+    ):
+        c = conn()
+        try:
+            from .. import civic_guarantees
+            return {
+                "summary": civic_guarantees.guarantees_summary(c),
+                "guarantees": civic_guarantees.recent_guarantees(c, limit=limit, kind=kind),
+            }
+        finally:
+            c.close()
+
     @app.get("/api/relations/isolated")
     def trust_isolated_view(limit: int = Query(15, le=50), min_trust: float = Query(55.0)):
         c = conn()
