@@ -58,6 +58,12 @@ SECTIONS = {
     "business_reopened": "Working Life",
     "business_founded": "Working Life",
     "inheritance": "Working Life",
+    "civic_guarantee": "Civic Life",
+    "peace_bond": "Civic Life",
+    "fragile_strain": "Neighbors",
+    "outside_world": "Regional Desk",
+    "resilience": "Civic Life",
+    "modernization": "Civic Life",
     # the paper used to be blind to everything the town gained later: no
     # council, no clubs, no feuds, no careers, no obituaries
     "hired": "Working Life",
