@@ -2171,6 +2171,24 @@ def cmd_relation_mediators(args) -> int:
     return 0
 
 
+def cmd_relation_coalitions(args) -> int:
+    from . import trust_coalitions
+    conn = dbmod.connect(args.db)
+    rows = trust_coalitions.shared_rival_coalitions(
+        conn, limit=args.limit, min_grudge=args.min_grudge
+    )
+    if not rows:
+        print("No shared-rival coalitions above threshold.")
+        return 0
+    print(f"Shared-Rival Coalitions (limit {args.limit}, min_grudge {args.min_grudge}):")
+    for r in rows:
+        print(
+            f"  - {r['a_name']} + {r['b_name']} vs {r['target_name']} "
+            f"(combined={r['combined_grudge']:.1f}: {r['a_grudge']:.1f} + {r['b_grudge']:.1f})"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2770,6 +2788,11 @@ def main(argv=None) -> int:
     pr_med.add_argument("--limit", type=int, default=5)
     pr_med.add_argument("--min-trust", type=float, default=60.0)
     pr_med.set_defaults(fn=cmd_relation_mediators)
+
+    pr_coal = sub.add_parser("relation-coalitions", help="Show resident pairs sharing a common rival")
+    pr_coal.add_argument("--limit", type=int, default=10)
+    pr_coal.add_argument("--min-grudge", type=float, default=10.0)
+    pr_coal.set_defaults(fn=cmd_relation_coalitions)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
