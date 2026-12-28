@@ -7,8 +7,8 @@ Last updated: Mon, 28 Dec 2026 10:08
 ## Current Snapshot
 
 - **Branch:** `autodev` (base on `origin/autodev`: `8af86513cd2a1756661cd05e46ce661a1c0883aa`)
-- **Latest completed milestone:** `v2.90` (`5b73f44`) — `civic_guarantees.py` (loan cosigning, mediator peace bonds, fragile-tie strain, `engine.py` hook, API, CLI, integration tests).
-- **Test baseline:** `531 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v2.94` — `outside_world.py` (weather-linked freight convoys, regional supply/price multipliers, tourism, migration pressure, steward trust feedback, `engine.py` hook, API, CLI, tests) + refreshed `docs/STATE.md` & `docs/STATE_ARCHIVE.md`.
+- **Test baseline:** `533 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
@@ -43,7 +43,6 @@ Goal: **Connect everything together so Miniville runs as close as possible to a 
 
 ## Immediate Resume Queue
 
-- **`v2.92–v2.94` (in progress):** `src/miniville/outside_world.py` — regional freight, weather-linked supply & demand signals, tourism pressure, migration signal, merchant trust/standing feedback; wired into `engine.py`, `GET /api/outside/status`, `outside-world` CLI, and cross-module integration tests.
 - **Next candidates:**
   - Wire `civic_guarantees` standing/trust endorsements into `politics.py` elections and `newspaper.py` / `tv.py` front-page headlines.
   - Connect `crime.py` hardship offenses and `courts.py` restitution rulings with `household_solidarity` and `trust_scores`.
