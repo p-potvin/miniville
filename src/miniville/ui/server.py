@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/reliability")
+    def trust_reliability_view(limit: int = Query(10, le=50)):
+        c = conn()
+        try:
+            from .. import trust_reliability
+            return trust_reliability.reliability_rankings(c, limit=limit)
+        finally:
+            c.close()
+
     @app.get("/api/relations/pair")
     def trust_pair_view(a_id: int = Query(..., ge=1), b_id: int = Query(..., ge=1)):
         c = conn()
