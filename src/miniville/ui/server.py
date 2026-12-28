@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/asymmetry")
+    def trust_asymmetry_view(limit: int = Query(15, le=100), min_gap: float = Query(15.0, ge=0.0)):
+        c = conn()
+        try:
+            from .. import trust_asymmetry
+            return {"pairs": trust_asymmetry.asymmetric_pairs(c, limit=limit, min_gap=min_gap)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/distribution")
     def trust_distribution_view():
         c = conn()
