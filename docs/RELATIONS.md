@@ -1,6 +1,6 @@
 # Miniville Relational Systems Architecture
 
-## Milestone `v1.03–v2.38` (168 Cumulative Commits on `autodev`)
+## Milestone `v1.03–v2.42` (172 Cumulative Commits on `autodev`)
 - **Design constraints:** SQLite-first indexed tables, bounded `LIMIT` queries, zero full in-memory adjacency graphs, zero heavy ML/numpy/networkx dependencies, strict money conservation (`SUM(agent_state.money_cents) + town_account.balance_cents` unchanged).
 - **Dynamics & social memory:** `social_graph.py`, `trust_ledger.py`, `coalitions.py`, `gossip.py`, `gossip_retraction.py`, `gossip_cooling.py`, `gossip_pulse.py`, `reconciliation.py`, `grudge_forgiveness.py`, `trust_decay.py`, `trust_milestones.py`, `household_ties.py`, `household_gifts.py`, `household_solidarity.py`, `household_mediation.py`, `household_visitors.py`, `neighbor_checkins.py`, `reputation_bridge.py`, `neighbor_aid.py`, `clique_events.py`, `clique_defection.py`, `clique_welcome.py`, `clique_rivalry.py`, `clique_cooperation.py`, `clique_mediation.py`, `clique_morale.py`, `social_brokers.py`, and `welcome_wagon.py`.
 - **Observability, hygiene & diagnostics:** `relation_alerts.py`, `relation_prune.py`, `relation_cleanup.py`, `relation_snapshot_prune.py`, `relation_indexes.py`, `relation_health.py`, `relation_trends.py`, `trust_history.py`, `trust_profile.py`, `trust_reciprocity.py`, `social_influence.py`, `relation_digest.py`, `relation_export.py`, `relation_audit.py`, `relation_benchmark.py`, and `relation_doctor.py`.
@@ -62,3 +62,10 @@
 - `trust_distribution.trust_histogram(conn)` — single-pass SQLite 5-bucket trust histogram (`hostile`, `wary`, `neutral`, `trusted`, `devoted`).
 - `GET /api/relations/distribution` — HTTP endpoint.
 - `miniville relation-distribution` — CLI ASCII histogram.
+
+
+## Asymmetric Trust Radar (`v2.39–v2.42`)
+
+- `trust_asymmetry.asymmetric_pairs(conn, limit=15, min_gap=15.0)` — bounded SQLite self-join flagging lopsided trust pairs.
+- `GET /api/relations/asymmetry?limit=15&min_gap=15` — HTTP endpoint.
+- `miniville relation-asymmetry --limit 15 --min-gap 15` — CLI table view.
