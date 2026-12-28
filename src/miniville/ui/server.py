@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/pair")
+    def trust_pair_view(a_id: int = Query(..., ge=1), b_id: int = Query(..., ge=1)):
+        c = conn()
+        try:
+            from .. import trust_pair
+            return trust_pair.inspect_pair(c, a_id=a_id, b_id=b_id)
+        finally:
+            c.close()
+
     @app.get("/api/relations/grudges")
     def grudge_watch_view(limit: int = Query(15, le=100), min_grudge: float = Query(10.0, ge=0.0)):
         c = conn()
