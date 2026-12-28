@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/isolated")
+    def trust_isolated_view(limit: int = Query(15, le=50), min_trust: float = Query(55.0)):
+        c = conn()
+        try:
+            from .. import trust_isolated
+            return {"residents": trust_isolated.isolated_residents(c, limit=limit, min_trust=min_trust)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/fragile")
     def trust_fragile_view(
         limit: int = Query(15, le=50),
