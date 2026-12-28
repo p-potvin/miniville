@@ -2223,6 +2223,23 @@ def cmd_relation_brief(args) -> int:
     return 0
 
 
+def cmd_relation_hotspots(args) -> int:
+    from . import trust_hotspots
+    conn = dbmod.connect(args.db)
+    rows = trust_hotspots.feud_hotspots(conn, limit=args.limit, min_grudge=args.min_grudge)
+    if not rows:
+        print("No active feud hotspots above threshold.")
+        return 0
+    print(f"Feud Hotspots (limit {args.limit}, min_grudge {args.min_grudge}):")
+    for r in rows:
+        tag = " [MUTUAL]" if r["mutual_feud"] else ""
+        print(
+            f"  - {r['a_name']} -> {r['b_name']}: heat={r['heat_score']:.1f} "
+            f"(grudge={r['grudge']:.1f}, rev={r['reverse_grudge']:.1f}){tag}"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2837,6 +2854,11 @@ def main(argv=None) -> int:
     pr_brief = sub.add_parser("relation-brief", help="Show unified town relations briefing")
     pr_brief.add_argument("--limit", type=int, default=5)
     pr_brief.set_defaults(fn=cmd_relation_brief)
+
+    pr_hot = sub.add_parser("relation-hotspots", help="Show highest-risk feud hotspots")
+    pr_hot.add_argument("--limit", type=int, default=15)
+    pr_hot.add_argument("--min-grudge", type=float, default=10.0)
+    pr_hot.set_defaults(fn=cmd_relation_hotspots)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
