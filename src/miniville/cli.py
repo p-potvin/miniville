@@ -2036,6 +2036,23 @@ def cmd_relation_recent(args) -> int:
     return 0
 
 
+def cmd_relation_grudges(args) -> int:
+    from . import grudge_watch
+    conn = dbmod.connect(args.db)
+    rows = grudge_watch.active_grudges(conn, limit=args.limit, min_grudge=args.min_grudge)
+    if not rows:
+        print("No active grudges matching filter.")
+        return 0
+    print(f"Active Grudges (limit {args.limit}, min_grudge {args.min_grudge}):")
+    for r in rows:
+        tag = "FEUD" if r["mutual_feud"] else "1-way"
+        print(
+            f"  - [{tag:<5}] {r['a_name']} -> {r['b_name']} "
+            f"grudge={r['grudge']:>5.1f} trust={r['trust']:>5.1f} [{r['reason']}]"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2593,6 +2610,11 @@ def main(argv=None) -> int:
     pr_recent.add_argument("--limit", type=int, default=15)
     pr_recent.add_argument("--min-day", type=int, default=0)
     pr_recent.set_defaults(fn=cmd_relation_recent)
+
+    prg = sub.add_parser("relation-grudges", help="Show active grudge hotspots and mutual feuds")
+    prg.add_argument("--limit", type=int, default=15)
+    prg.add_argument("--min-grudge", type=float, default=10.0)
+    prg.set_defaults(fn=cmd_relation_grudges)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

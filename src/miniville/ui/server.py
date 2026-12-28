@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/grudges")
+    def grudge_watch_view(limit: int = Query(15, le=100), min_grudge: float = Query(10.0, ge=0.0)):
+        c = conn()
+        try:
+            from .. import grudge_watch
+            return {"grudges": grudge_watch.active_grudges(c, limit=limit, min_grudge=min_grudge)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/recent")
     def trust_recent_view(limit: int = Query(20, le=100), min_day: int = Query(0, ge=0)):
         c = conn()
