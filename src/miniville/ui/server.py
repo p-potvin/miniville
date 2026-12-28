@@ -1558,6 +1558,23 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/dormant")
+    def trust_dormant_view(
+        limit: int = Query(15, le=100),
+        min_age_days: int = Query(14, ge=1),
+        current_day: int | None = Query(None, ge=0),
+    ):
+        c = conn()
+        try:
+            from .. import trust_dormant
+            return {
+                "ties": trust_dormant.dormant_ties(
+                    c, current_day=current_day, min_age_days=min_age_days, limit=limit
+                )
+            }
+        finally:
+            c.close()
+
     @app.get("/api/relations/coalitions")
     def trust_coalitions_view(limit: int = Query(10, le=50), min_grudge: float = Query(10.0, ge=1.0)):
         c = conn()
