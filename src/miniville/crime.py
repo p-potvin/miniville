@@ -126,14 +126,29 @@ def _pay(conn, cents: int, *, from_agent=None, to_agent=None,
                      (cents, to_place))
 
 
+def effective_offend_prob(conn: sqlite3.Connection) -> float:
+    """Scale hardship offense chance modestly by regional supply/price strain."""
+    try:
+        row = conn.execute(
+            "SELECT price_multiplier FROM outside_world_log ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if row and row["price_multiplier"] is not None:
+            mult = max(1.0, min(1.30, float(row["price_multiplier"])))
+            return P_OFFEND * mult
+    except sqlite3.OperationalError:
+        pass
+    return P_OFFEND
+
+
 def daily_crime(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     """Once a day: the desperate may steal; the town may catch them."""
     day = day_of(tick)
     caught = thefts = 0
     p_catch = catch_chance(conn)
+    p_offend = effective_offend_prob(conn)
     for t in _in_hardship(conn):
         r = rng_for(seed, "crime", t["id"], day)
-        if r.random() >= P_OFFEND:
+        if r.random() >= p_offend:
             continue
         amount = r.randint(1_500, 8_000) if r.random() < P_SHOPLIFT else -1
         shop = person = None
