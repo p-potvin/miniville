@@ -2189,6 +2189,24 @@ def cmd_relation_coalitions(args) -> int:
     return 0
 
 
+def cmd_relation_dormant(args) -> int:
+    from . import trust_dormant
+    conn = dbmod.connect(args.db)
+    rows = trust_dormant.dormant_ties(
+        conn, current_day=args.current_day, min_age_days=args.min_age_days, limit=args.limit
+    )
+    if not rows:
+        print("No dormant trust ties matching filter.")
+        return 0
+    print(f"Dormant Trust Ties (limit {args.limit}, min_age_days {args.min_age_days}):")
+    for r in rows:
+        print(
+            f"  - {r['a_name']} -> {r['b_name']}: trust={r['trust']:.1f} "
+            f"idle={r['days_idle']}d (day {r['last_updated_day']}, {r['reason']})"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2793,6 +2811,12 @@ def main(argv=None) -> int:
     pr_coal.add_argument("--limit", type=int, default=10)
     pr_coal.add_argument("--min-grudge", type=float, default=10.0)
     pr_coal.set_defaults(fn=cmd_relation_coalitions)
+
+    pr_dorm = sub.add_parser("relation-dormant", help="Show long-idle trust ties ready for rekindling")
+    pr_dorm.add_argument("--limit", type=int, default=15)
+    pr_dorm.add_argument("--min-age-days", type=int, default=14)
+    pr_dorm.add_argument("--current-day", type=int, default=None)
+    pr_dorm.set_defaults(fn=cmd_relation_dormant)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
