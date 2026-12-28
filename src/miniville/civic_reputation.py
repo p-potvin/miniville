@@ -135,8 +135,18 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
         if row:
             broadcasts_hosted = int(row["n"])
 
+    projects_sponsored = 0
+    if _table_exists(conn, "civic_projects"):
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM civic_projects WHERE sponsor_id = ? AND status = 'completed'",
+            (aid,),
+        ).fetchone()
+        if row:
+            projects_sponsored = int(row["n"])
+
     raw_bonus = (
-        broadcasts_hosted * 0.15
+        projects_sponsored * 0.35
+        +         broadcasts_hosted * 0.15
         +         cases_presided * 0.20
         +         reliefs_organized * 0.45
         +         loans_backed * 0.40
@@ -157,6 +167,7 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
         "reliefs_organized": reliefs_organized,
         "cases_presided": cases_presided,
         "broadcasts_hosted": broadcasts_hosted,
+        "projects_sponsored": projects_sponsored,
         "civic_bonus": civic_bonus,
     }
 
