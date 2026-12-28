@@ -2292,6 +2292,23 @@ def cmd_relation_isolated(args) -> int:
     return 0
 
 
+def cmd_outside_world(args) -> int:
+    from . import outside_world
+    conn = dbmod.connect(args.db)
+    rows = outside_world.recent_history(conn, limit=args.limit)
+    if not rows:
+        print("No outside-world history recorded yet.")
+        return 0
+    print(f"Outside World Pulse (last {len(rows)} days):")
+    for r in rows:
+        print(
+            f"  - Day {r['day']:>3} [{r['freight_status']:<7}] "
+            f"supply={r['supply_index']:.2f} price=x{r['price_multiplier']:.2f} "
+            f"visitors={r['visitors']:>2} mig={r['migration_pressure']:+.2f}  {r['summary']}"
+        )
+    return 0
+
+
 def cmd_civic_guarantees(args) -> int:
     from . import civic_guarantees
     conn = dbmod.connect(args.db)
@@ -2946,6 +2963,9 @@ def main(argv=None) -> int:
     pr_iso.add_argument("--limit", type=int, default=15)
     pr_iso.add_argument("--min-trust", type=float, default=55.0)
     pr_iso.set_defaults(fn=cmd_relation_isolated)
+    powd = sub.add_parser("outside-world", help="Show outside-world freight, supply, tourism, and migration pulse")
+    powd.add_argument("--limit", type=int, default=14)
+    powd.set_defaults(fn=cmd_outside_world)
     pcg = sub.add_parser("civic-guarantees", help="Show trust-backed loan guarantees, peace bonds, and strain alerts")
     pcg.add_argument("--limit", type=int, default=20)
     pcg.add_argument("--kind", choices=["loan_cosign", "peace_bond", "fragile_strain"], default=None)

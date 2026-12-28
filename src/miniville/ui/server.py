@@ -1558,6 +1558,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/outside/status")
+    def outside_status_view(limit: int = Query(14, le=60)):
+        c = conn()
+        try:
+            from .. import outside_world
+            return {
+                "latest": outside_world.latest_status(c),
+                "history": outside_world.recent_history(c, limit=limit),
+            }
+        finally:
+            c.close()
+
     @app.get("/api/civic/guarantees")
     def civic_guarantees_view(
         limit: int = Query(20, le=50),
