@@ -1558,6 +1558,23 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/bonds")
+    def trust_bonds_view(
+        limit: int = Query(15, le=50),
+        min_trust: float = Query(65.0),
+        max_grudge: float = Query(5.0, ge=0.0),
+    ):
+        c = conn()
+        try:
+            from .. import trust_bonds
+            return {
+                "bonds": trust_bonds.mutual_bonds(
+                    c, limit=limit, min_trust=min_trust, max_grudge=max_grudge
+                )
+            }
+        finally:
+            c.close()
+
     @app.get("/api/relations/hotspots")
     def trust_hotspots_view(limit: int = Query(15, le=50), min_grudge: float = Query(10.0, ge=1.0)):
         c = conn()
