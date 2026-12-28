@@ -2,13 +2,13 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Mon, 28 Dec 2026 10:17
+Last updated: Mon, 28 Dec 2026 10:51
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v2.98` — `civic_resilience.py` (cascading brownout/storm/freight emergency response mobilizing `fire_brigade` + 4-stage grounded sci-fi modernization track with conserved `town_account -> steward` stipends + `autonomous_freight_shuttle` feedback into `outside_world.py`, `engine.py` hook, API, CLI, tests).
-- **Test baseline:** `536 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v3.02` — `civic_reputation.py` (unified civic record aggregating `civic_guarantees`, `reconciliation_truces`, `fire_brigade`, `trust_scores` tilt, and `outside_world_log` mood; wired into `politics.py` elections, `GET /api/civic/reputation`, `civic-reputation` CLI, and cross-module tests).
+- **Test baseline:** `538 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
