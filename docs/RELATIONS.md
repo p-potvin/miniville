@@ -1,6 +1,6 @@
 # Miniville Relational Systems Architecture
 
-## Milestone `v1.03–v2.74` (204 Cumulative Commits on `autodev`)
+## Milestone `v1.03–v2.78` (208 Cumulative Commits on `autodev`)
 - **Design constraints:** SQLite-first indexed tables, bounded `LIMIT` queries, zero full in-memory adjacency graphs, zero heavy ML/numpy/networkx dependencies, strict money conservation (`SUM(agent_state.money_cents) + town_account.balance_cents` unchanged).
 - **Dynamics & social memory:** `social_graph.py`, `trust_ledger.py`, `coalitions.py`, `gossip.py`, `gossip_retraction.py`, `gossip_cooling.py`, `gossip_pulse.py`, `reconciliation.py`, `grudge_forgiveness.py`, `trust_decay.py`, `trust_milestones.py`, `household_ties.py`, `household_gifts.py`, `household_solidarity.py`, `household_mediation.py`, `household_visitors.py`, `neighbor_checkins.py`, `reputation_bridge.py`, `neighbor_aid.py`, `clique_events.py`, `clique_defection.py`, `clique_welcome.py`, `clique_rivalry.py`, `clique_cooperation.py`, `clique_mediation.py`, `clique_morale.py`, `social_brokers.py`, and `welcome_wagon.py`.
 - **Observability, hygiene & diagnostics:** `relation_alerts.py`, `relation_prune.py`, `relation_cleanup.py`, `relation_snapshot_prune.py`, `relation_indexes.py`, `relation_health.py`, `relation_trends.py`, `trust_history.py`, `trust_profile.py`, `trust_reciprocity.py`, `social_influence.py`, `relation_digest.py`, `relation_export.py`, `relation_audit.py`, `relation_benchmark.py`, and `relation_doctor.py`.
@@ -113,7 +113,7 @@
 - `miniville relation-dormant --limit 15 --min-age-days 14` — CLI view.
 
 
-## Unified Relations Brief (`v2.67–v2.70`, 204 Cumulative Commits)
+## Unified Relations Brief (`v2.67–v2.70`, 208 Cumulative Commits)
 
 - `trust_brief.relations_brief(conn, limit=5)` — unified SQLite briefing combining cohesion, distribution, coalitions, polarity, and dormant ties.
 - `GET /api/relations/brief?limit=5` — HTTP endpoint.
@@ -125,3 +125,10 @@
 - `trust_hotspots.feud_hotspots(conn, limit=15, min_grudge=10.0)` — bounded SQLite conflict pressure & mutual-feud detector.
 - `GET /api/relations/hotspots?limit=15&min_grudge=10` — HTTP endpoint.
 - `miniville relation-hotspots --limit 15 --min-grudge 10` — CLI view.
+
+
+## Mutual Trusted Bonds (`v2.75–v2.78`)
+
+- `trust_bonds.mutual_bonds(conn, limit=15, min_trust=65.0, max_grudge=5.0)` — bounded SQLite reciprocal-ally finder.
+- `GET /api/relations/bonds?limit=15&min_trust=65&max_grudge=5` — HTTP endpoint.
+- `miniville relation-bonds --limit 15 --min-trust 65 --max-grudge 5` — CLI view.
