@@ -2137,6 +2137,40 @@ def cmd_relation_cohesion(args) -> int:
     return 0
 
 
+def cmd_relation_polarity(args) -> int:
+    from . import trust_polarity
+    conn = dbmod.connect(args.db)
+    rows = trust_polarity.polarizing_residents(conn, limit=args.limit, min_raters=args.min_raters)
+    if not rows:
+        print("No residents meet the min_raters threshold.")
+        return 0
+    print(f"Polarizing Residents (limit {args.limit}, min_raters {args.min_raters}):")
+    for r in rows:
+        print(
+            f"  - {r['name']:<22} spread={r['spread']:>5.1f} "
+            f"[{r['min_trust']:.1f}..{r['max_trust']:.1f}] avg={r['avg_trust']:>5.1f} raters={r['raters']}"
+        )
+    return 0
+
+
+def cmd_relation_mediators(args) -> int:
+    from . import trust_mediators
+    conn = dbmod.connect(args.db)
+    rows = trust_mediators.find_mediators(
+        conn, args.a_id, args.b_id, limit=args.limit, min_trust=args.min_trust
+    )
+    if not rows:
+        print(f"No mutual mediators found between #{args.a_id} and #{args.b_id}.")
+        return 0
+    print(f"Mediators for #{args.a_id} & #{args.b_id} (min_trust {args.min_trust}):")
+    for r in rows:
+        print(
+            f"  - {r['name']:<22} bridge={r['bridge_score']:>5.1f} "
+            f"(a->{r['a_trust_m']:.1f}, b->{r['b_trust_m']:.1f})"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2724,6 +2758,18 @@ def main(argv=None) -> int:
 
     pr_coh = sub.add_parser("relation-cohesion", help="Show town-wide social cohesion pulse")
     pr_coh.set_defaults(fn=cmd_relation_cohesion)
+
+    pr_pol = sub.add_parser("relation-polarity", help="Show most polarizing residents by trust spread")
+    pr_pol.add_argument("--limit", type=int, default=10)
+    pr_pol.add_argument("--min-raters", type=int, default=2)
+    pr_pol.set_defaults(fn=cmd_relation_polarity)
+
+    pr_med = sub.add_parser("relation-mediators", help="Find mutual trusted peacemakers between two residents")
+    pr_med.add_argument("a_id", type=int)
+    pr_med.add_argument("b_id", type=int)
+    pr_med.add_argument("--limit", type=int, default=5)
+    pr_med.add_argument("--min-trust", type=float, default=60.0)
+    pr_med.set_defaults(fn=cmd_relation_mediators)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

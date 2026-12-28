@@ -1558,6 +1558,33 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/mediators")
+    def trust_mediators_view(
+        a_id: int = Query(..., ge=1),
+        b_id: int = Query(..., ge=1),
+        limit: int = Query(5, le=25),
+        min_trust: float = Query(60.0),
+    ):
+        c = conn()
+        try:
+            from .. import trust_mediators
+            return {
+                "a_id": a_id,
+                "b_id": b_id,
+                "mediators": trust_mediators.find_mediators(c, a_id, b_id, limit=limit, min_trust=min_trust),
+            }
+        finally:
+            c.close()
+
+    @app.get("/api/relations/polarity")
+    def trust_polarity_view(limit: int = Query(10, le=50), min_raters: int = Query(2, ge=2)):
+        c = conn()
+        try:
+            from .. import trust_polarity
+            return {"residents": trust_polarity.polarizing_residents(c, limit=limit, min_raters=min_raters)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/cohesion")
     def trust_cohesion_view():
         c = conn()
