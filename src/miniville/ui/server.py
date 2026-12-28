@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/polarity")
+    def trust_polarity_view(limit: int = Query(10, le=50), min_raters: int = Query(2, ge=2)):
+        c = conn()
+        try:
+            from .. import trust_polarity
+            return {"residents": trust_polarity.polarizing_residents(c, limit=limit, min_raters=min_raters)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/cohesion")
     def trust_cohesion_view():
         c = conn()
