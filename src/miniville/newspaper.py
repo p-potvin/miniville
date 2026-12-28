@@ -64,6 +64,9 @@ SECTIONS = {
     "outside_world": "Regional Desk",
     "resilience": "Civic Life",
     "modernization": "Civic Life",
+    "court_case": "Civic Life",
+    "loan_issued": "Working Life",
+    "relief_drive": "Civic Life",
     # the paper used to be blind to everything the town gained later: no
     # council, no clubs, no feuds, no careers, no obituaries
     "hired": "Working Life",
