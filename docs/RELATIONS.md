@@ -146,3 +146,12 @@
 - `trust_isolated.isolated_residents(conn, limit=15, min_trust=55.0)` — bounded SQLite query ranking living residents with the fewest incoming trusted allies (including 0).
 - `GET /api/relations/isolated?limit=15&min_trust=55` — HTTP endpoint.
 - `miniville relation-isolated --limit 15 --min-trust 55` — CLI view.
+
+## Civic Guarantees & Cross-Module Trust Actions (v2.87–v2.90)
+
+`src/miniville/civic_guarantees.py` wires existing relational detectors directly into core simulation systems on each daily tick (`engine.py`):
+
+- **Loan Cosigning (`loans` + `agent_state` + `trust_scores` + `agents.standing`)**: Living adults with high trust (`>= 65.0`) and reliability (`>= 55.0`) toward a borrower with missed payments pay a strictly conserved bridge installment (`guarantor -> lender`), reducing `missed_weeks`, warming `relationships`, and earning `+1` bounded standing (14-day cooldown, max 2/day).
+- **Mediator Peace Bonds (`trust_hotspots` + `trust_mediators` + `reconciliation_truces` + `town_account`)**: Mutually trusted mediators (`>= 60.0`) post a conserved `$50.00` good-faith peace bond into the town purse (`mediator -> town_account`) to cool escalating feuds (`grudge >= 15.0`), slashing grudge by `12.0` on both sides and recording a truce (14-day cooldown, max 2/day).
+- **Fragile-Tie Strain (`trust_fragile`)**: High-trust / low-reliability ties take mild confidence erosion (`trust -2.0`, `grudge +1.5`) so guarantees stay grounded in reliability (14-day cooldown, max 2/day).
+- **API & CLI**: `GET /api/civic/guarantees?limit=20&kind=...` and `miniville civic-guarantees [--limit N] [--kind ...]` expose aggregate counts, backed totals, and recent actions.
