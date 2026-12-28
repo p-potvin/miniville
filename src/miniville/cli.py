@@ -2127,6 +2127,16 @@ def cmd_relation_reach(args) -> int:
     return 0
 
 
+def cmd_relation_cohesion(args) -> int:
+    from . import trust_cohesion
+    conn = dbmod.connect(args.db)
+    res = trust_cohesion.town_cohesion(conn)
+    print(f"Town Cohesion Pulse: {res['cohesion_score']:.1f}/100 ({res['living_pairs']} living pairs)")
+    print(f"  avg_trust={res['avg_trust']:.1f} · avg_reliability={res['avg_reliability']:.1f} · avg_grudge={res['avg_grudge']:.1f}")
+    print(f"  high_trust={res['high_trust_share'] * 100:.1f}% · grudges={res['grudge_share'] * 100:.1f}%")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2711,6 +2721,9 @@ def main(argv=None) -> int:
     pr_reach.add_argument("--limit", type=int, default=10)
     pr_reach.add_argument("--min-trust", type=float, default=60.0)
     pr_reach.set_defaults(fn=cmd_relation_reach)
+
+    pr_coh = sub.add_parser("relation-cohesion", help="Show town-wide social cohesion pulse")
+    pr_coh.set_defaults(fn=cmd_relation_cohesion)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

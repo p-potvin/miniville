@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/cohesion")
+    def trust_cohesion_view():
+        c = conn()
+        try:
+            from .. import trust_cohesion
+            return trust_cohesion.town_cohesion(c)
+        finally:
+            c.close()
+
     @app.get("/api/relations/reach")
     def trust_reach_view(limit: int = Query(10, le=50), min_trust: float = Query(60.0)):
         c = conn()
