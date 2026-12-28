@@ -2207,6 +2207,22 @@ def cmd_relation_dormant(args) -> int:
     return 0
 
 
+def cmd_relation_brief(args) -> int:
+    from . import trust_brief
+    conn = dbmod.connect(args.db)
+    b = trust_brief.relations_brief(conn, limit=args.limit)
+    coh = b["cohesion"]
+    print(f"Relations Brief (limit {args.limit}) — Cohesion {coh['cohesion_score']:.1f}/100 ({coh['living_pairs']} pairs)")
+    print(f"  avg_trust={coh['avg_trust']:.1f} · high_trust={coh['high_trust_share']*100:.1f}% · grudges={coh['grudge_share']*100:.1f}%")
+    if b["top_coalitions"]:
+        print(f"  Top coalitions: {len(b['top_coalitions'])} (lead target: {b['top_coalitions'][0]['target_name']})")
+    if b["top_polarizing"]:
+        print(f"  Most polarizing: {b['top_polarizing'][0]['name']} (spread {b['top_polarizing'][0]['spread']:.1f})")
+    if b["dormant_ties"]:
+        print(f"  Dormant ties: {len(b['dormant_ties'])} (oldest idle: {b['dormant_ties'][0]['days_idle']}d)")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2817,6 +2833,10 @@ def main(argv=None) -> int:
     pr_dorm.add_argument("--min-age-days", type=int, default=14)
     pr_dorm.add_argument("--current-day", type=int, default=None)
     pr_dorm.set_defaults(fn=cmd_relation_dormant)
+
+    pr_brief = sub.add_parser("relation-brief", help="Show unified town relations briefing")
+    pr_brief.add_argument("--limit", type=int, default=5)
+    pr_brief.set_defaults(fn=cmd_relation_brief)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
