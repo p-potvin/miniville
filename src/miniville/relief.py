@@ -107,6 +107,16 @@ def _detect_trigger(conn: sqlite3.Connection, day: int, seed: str) -> tuple[str 
     if outage_dist is not None and gap >= EMERGENCY_COOLDOWN_DAYS:
         return "grid_brownout", outage_dist
 
+    try:
+        ow = conn.execute(
+            "SELECT freight_status FROM outside_world_log WHERE day = ?",
+            (day,),
+        ).fetchone()
+        if ow and str(ow["freight_status"]) == "halted" and gap >= EMERGENCY_COOLDOWN_DAYS:
+            return "supply_disruption", "Harbor"
+    except sqlite3.OperationalError:
+        pass
+
     if (last_day is None and day >= 7) or gap >= MUTUAL_AID_MIN_DAYS:
         due = gap >= MUTUAL_AID_MAX_DAYS or rng_for(seed, "relief_due", day).random() < 0.55
         if due:
@@ -230,6 +240,7 @@ def daily_relief(
     year, _, _ = date_of(day_i)
     label = {
         "severe_weather": "severe-weather relief",
+        "supply_disruption": "supply-disruption relief",
         "grid_brownout": "blackout relief",
         "mutual_aid": "Community Chest mutual aid",
     }.get(trigger_kind, "mutual relief")
