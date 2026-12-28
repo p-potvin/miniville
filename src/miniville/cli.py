@@ -2276,6 +2276,22 @@ def cmd_relation_fragile(args) -> int:
     return 0
 
 
+def cmd_relation_isolated(args) -> int:
+    from . import trust_isolated
+    conn = dbmod.connect(args.db)
+    rows = trust_isolated.isolated_residents(conn, limit=args.limit, min_trust=args.min_trust)
+    if not rows:
+        print("No living residents found.")
+        return 0
+    print(f"Isolated Residents (limit {args.limit}, min_trust {args.min_trust}):")
+    for r in rows:
+        print(
+            f"  - {r['name']:<22} allies={r['ally_count']:>2} rivals={r['rival_count']:>2} "
+            f"raters={r['rater_count']:>2} avg_in={r['avg_incoming_trust']:>5.1f}"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2907,6 +2923,11 @@ def main(argv=None) -> int:
     pr_frag.add_argument("--min-trust", type=float, default=60.0)
     pr_frag.add_argument("--max-reliability", type=float, default=45.0)
     pr_frag.set_defaults(fn=cmd_relation_fragile)
+
+    pr_iso = sub.add_parser("relation-isolated", help="Show living residents with fewest trusted allies")
+    pr_iso.add_argument("--limit", type=int, default=15)
+    pr_iso.add_argument("--min-trust", type=float, default=55.0)
+    pr_iso.set_defaults(fn=cmd_relation_isolated)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)
