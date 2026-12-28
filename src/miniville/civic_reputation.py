@@ -108,8 +108,18 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
             rescues = int(row["rescues_count"])
             drills = int(row["drills_completed"])
 
+    reliefs_organized = 0
+    if _table_exists(conn, "relief_drives"):
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM relief_drives WHERE organizer_agent_id = ? AND day >= ?",
+            (aid, cutoff),
+        ).fetchone()
+        if row:
+            reliefs_organized = int(row["n"])
+
     raw_bonus = (
-        loans_backed * 0.40
+        reliefs_organized * 0.45
+        +         loans_backed * 0.40
         + peace_bonds * 0.35
         + truces_brokered * 0.25
         + rescues * 0.25
@@ -124,6 +134,7 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
         "truces_brokered": truces_brokered,
         "brigade_rescues": rescues,
         "brigade_drills": drills,
+        "reliefs_organized": reliefs_organized,
         "civic_bonus": civic_bonus,
     }
 
