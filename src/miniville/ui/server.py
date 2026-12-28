@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/distribution")
+    def trust_distribution_view():
+        c = conn()
+        try:
+            from .. import trust_distribution
+            return trust_distribution.trust_histogram(c)
+        finally:
+            c.close()
+
     @app.get("/api/relations/reliability")
     def trust_reliability_view(limit: int = Query(10, le=50)):
         c = conn()
