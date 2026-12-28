@@ -2292,6 +2292,22 @@ def cmd_relation_isolated(args) -> int:
     return 0
 
 
+def cmd_civic_resilience(args) -> int:
+    from . import civic_resilience
+    conn = dbmod.connect(args.db)
+    status = civic_resilience.resilience_status(conn, limit=args.limit)
+    print(
+        f"Civic Resilience: upgrades={status['upgrade_count']}/{status['total_track_steps']} "
+        f"recent_emergencies={len(status['recent_emergencies'])}"
+    )
+    for u in status["active_upgrades"]:
+        print(f"  [UPGRADE Day {u['completed_day']:>3}] {u['label']} (${u['cost_cents'] / 100:.2f}) — {u['effect_summary']}")
+    for e in status["recent_emergencies"]:
+        buf = " [buffered]" if e["battery_buffered"] else ""
+        print(f"  [EMERG   Day {e['day']:>3}] {e['trigger_kind']} ({e['district']}){buf} — {e['summary']}")
+    return 0
+
+
 def cmd_outside_world(args) -> int:
     from . import outside_world
     conn = dbmod.connect(args.db)
@@ -2963,6 +2979,9 @@ def main(argv=None) -> int:
     pr_iso.add_argument("--limit", type=int, default=15)
     pr_iso.add_argument("--min-trust", type=float, default=55.0)
     pr_iso.set_defaults(fn=cmd_relation_isolated)
+    pcr = sub.add_parser("civic-resilience", help="Show emergency resilience responses and modernization upgrades")
+    pcr.add_argument("--limit", type=int, default=15)
+    pcr.set_defaults(fn=cmd_civic_resilience)
     powd = sub.add_parser("outside-world", help="Show outside-world freight, supply, tourism, and migration pulse")
     powd.add_argument("--limit", type=int, default=14)
     powd.set_defaults(fn=cmd_outside_world)
