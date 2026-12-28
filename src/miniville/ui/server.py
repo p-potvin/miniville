@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/hotspots")
+    def trust_hotspots_view(limit: int = Query(15, le=50), min_grudge: float = Query(10.0, ge=1.0)):
+        c = conn()
+        try:
+            from .. import trust_hotspots
+            return {"hotspots": trust_hotspots.feud_hotspots(c, limit=limit, min_grudge=min_grudge)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/brief")
     def trust_brief_view(limit: int = Query(5, le=20)):
         c = conn()
