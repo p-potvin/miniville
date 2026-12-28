@@ -23,6 +23,51 @@ MAX_WEEKLY_ORIGINATIONS = 3
 DEFAULT_AFTER_MISSED_WEEKS = 6
 
 
+GRUDGE_BLOCK_THRESHOLD = 18.0
+
+
+def lender_trust_score(conn: sqlite3.Connection, lender_id: int, borrower_id: int) -> tuple[float, float]:
+    """Return (trust_plus_reliability, grudge) for lender -> borrower."""
+    try:
+        row = conn.execute(
+            "SELECT trust, reliability, grudge FROM trust_scores WHERE a_id = ? AND b_id = ? LIMIT 1",
+            (int(lender_id), int(borrower_id)),
+        ).fetchone()
+        if row:
+            return float(row["trust"]) + float(row["reliability"]), float(row["grudge"])
+    except sqlite3.OperationalError:
+        pass
+    return 100.0, 0.0
+
+
+def rank_eligible_lenders(
+    conn: sqlite3.Connection,
+    eligible_lenders: list[dict],
+    borrower_id: int,
+) -> list[dict]:
+    """Filter out high-grudge lenders and sort remaining by trust + reliability."""
+    scored: list[tuple[float, dict]] = []
+    for ld in eligible_lenders:
+        score, grudge = lender_trust_score(conn, int(ld["id"]), int(borrower_id))
+        if grudge >= GRUDGE_BLOCK_THRESHOLD:
+            continue
+        scored.append((score, ld))
+    scored.sort(key=lambda pair: (-pair[0], int(pair[1]["id"])))
+    return [ld for _, ld in scored]
+
+
+def civic_credit_bonus_cents(conn: sqlite3.Connection, borrower_id: int, base_principal: int) -> int:
+    """Grant up to +10% credit capacity (capped) to high-civic-reputation borrowers."""
+    try:
+        from . import civic_reputation
+        bonus = civic_reputation.civic_record(conn, int(borrower_id))["civic_bonus"]
+        if bonus >= 0.5:
+            return min(150_000, int(round(base_principal * 1.10 / 5000.0)) * 5000)
+    except Exception:
+        pass
+    return int(base_principal)
+
+
 def _bump_rel(conn: sqlite3.Connection, a_id: int, b_id: int, tick: int,
               fam_delta: float, aff_delta: float) -> None:
     lo, hi = min(a_id, b_id), max(a_id, b_id)
