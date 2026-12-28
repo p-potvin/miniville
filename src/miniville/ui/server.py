@@ -1558,6 +1558,23 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/fragile")
+    def trust_fragile_view(
+        limit: int = Query(15, le=50),
+        min_trust: float = Query(60.0),
+        max_reliability: float = Query(45.0),
+    ):
+        c = conn()
+        try:
+            from .. import trust_fragile
+            return {
+                "fragile": trust_fragile.fragile_ties(
+                    c, limit=limit, min_trust=min_trust, max_reliability=max_reliability
+                )
+            }
+        finally:
+            c.close()
+
     @app.get("/api/relations/bonds")
     def trust_bonds_view(
         limit: int = Query(15, le=50),
