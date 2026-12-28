@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/coalitions")
+    def trust_coalitions_view(limit: int = Query(10, le=50), min_grudge: float = Query(10.0, ge=1.0)):
+        c = conn()
+        try:
+            from .. import trust_coalitions
+            return {"coalitions": trust_coalitions.shared_rival_coalitions(c, limit=limit, min_grudge=min_grudge)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/mediators")
     def trust_mediators_view(
         a_id: int = Query(..., ge=1),

@@ -1,6 +1,6 @@
 # Miniville Relational Systems Architecture
 
-## Milestone `v1.03–v2.58` (188 Cumulative Commits on `autodev`)
+## Milestone `v1.03–v2.62` (192 Cumulative Commits on `autodev`)
 - **Design constraints:** SQLite-first indexed tables, bounded `LIMIT` queries, zero full in-memory adjacency graphs, zero heavy ML/numpy/networkx dependencies, strict money conservation (`SUM(agent_state.money_cents) + town_account.balance_cents` unchanged).
 - **Dynamics & social memory:** `social_graph.py`, `trust_ledger.py`, `coalitions.py`, `gossip.py`, `gossip_retraction.py`, `gossip_cooling.py`, `gossip_pulse.py`, `reconciliation.py`, `grudge_forgiveness.py`, `trust_decay.py`, `trust_milestones.py`, `household_ties.py`, `household_gifts.py`, `household_solidarity.py`, `household_mediation.py`, `household_visitors.py`, `neighbor_checkins.py`, `reputation_bridge.py`, `neighbor_aid.py`, `clique_events.py`, `clique_defection.py`, `clique_welcome.py`, `clique_rivalry.py`, `clique_cooperation.py`, `clique_mediation.py`, `clique_morale.py`, `social_brokers.py`, and `welcome_wagon.py`.
 - **Observability, hygiene & diagnostics:** `relation_alerts.py`, `relation_prune.py`, `relation_cleanup.py`, `relation_snapshot_prune.py`, `relation_indexes.py`, `relation_health.py`, `relation_trends.py`, `trust_history.py`, `trust_profile.py`, `trust_reciprocity.py`, `social_influence.py`, `relation_digest.py`, `relation_export.py`, `relation_audit.py`, `relation_benchmark.py`, and `relation_doctor.py`.
@@ -97,3 +97,10 @@
 - `trust_mediators.find_mediators(conn, a_id, b_id, limit=5, min_trust=60.0)` — bounded SQLite query finding mutually trusted living peacemakers.
 - `GET /api/relations/mediators?a_id=1&b_id=2&limit=5&min_trust=60` — HTTP endpoint.
 - `miniville relation-mediators <a_id> <b_id> --limit 5 --min-trust 60` — CLI view.
+
+
+## Shared-Rival Coalitions (`v2.59–v2.62`)
+
+- `trust_coalitions.shared_rival_coalitions(conn, limit=10, min_grudge=10.0)` — bounded SQLite self-join detecting pairs sharing a common rival.
+- `GET /api/relations/coalitions?limit=10&min_grudge=10` — HTTP endpoint.
+- `miniville relation-coalitions --limit 10 --min-grudge 10` — CLI view.
