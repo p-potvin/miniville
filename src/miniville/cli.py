@@ -2111,6 +2111,22 @@ def cmd_relation_asymmetry(args) -> int:
     return 0
 
 
+def cmd_relation_reach(args) -> int:
+    from . import trust_reach
+    conn = dbmod.connect(args.db)
+    rows = trust_reach.social_reach(conn, limit=args.limit, min_trust=args.min_trust)
+    if not rows:
+        print("No trust_scores recorded yet.")
+        return 0
+    print(f"Social Reach (limit {args.limit}, min_trust {args.min_trust}):")
+    for r in rows:
+        print(
+            f"  - {r['name']:<22} allies={r['ally_count']:>3} rivals={r['rival_count']:>3} "
+            f"avg_ally={r['avg_ally_trust']:>5.1f} edges={r['total_edges']}"
+        )
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2690,6 +2706,11 @@ def main(argv=None) -> int:
     pr_asym.add_argument("--limit", type=int, default=15)
     pr_asym.add_argument("--min-gap", type=float, default=15.0)
     pr_asym.set_defaults(fn=cmd_relation_asymmetry)
+
+    pr_reach = sub.add_parser("relation-reach", help="Rank residents by high-trust ally count")
+    pr_reach.add_argument("--limit", type=int, default=10)
+    pr_reach.add_argument("--min-trust", type=float, default=60.0)
+    pr_reach.set_defaults(fn=cmd_relation_reach)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

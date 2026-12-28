@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/relations/reach")
+    def trust_reach_view(limit: int = Query(10, le=50), min_trust: float = Query(60.0)):
+        c = conn()
+        try:
+            from .. import trust_reach
+            return {"connectors": trust_reach.social_reach(c, limit=limit, min_trust=min_trust)}
+        finally:
+            c.close()
+
     @app.get("/api/relations/asymmetry")
     def trust_asymmetry_view(limit: int = Query(15, le=100), min_gap: float = Query(15.0, ge=0.0)):
         c = conn()
