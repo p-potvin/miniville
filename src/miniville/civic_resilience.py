@@ -153,6 +153,17 @@ def _detect_trigger(conn: sqlite3.Connection, day: int) -> tuple[str, str] | Non
     except sqlite3.OperationalError:
         pass
 
+    try:
+        hrow = conn.execute(
+            "SELECT COUNT(*) AS n FROM hardship_events "
+            "WHERE kind IN ('price_squeeze', 'feud_flareup') AND day > ? AND day <= ?",
+            (day - 7, day),
+        ).fetchone()
+        if hrow and int(hrow["n"] or 0) >= 2:
+            return "hardship_spike", "Townwide"
+    except sqlite3.OperationalError:
+        pass
+
     return None
 
 
@@ -361,9 +372,23 @@ def resilience_status(conn: sqlite3.Connection, *, limit: int = 15) -> dict[str,
             (lim,),
         ).fetchall()
     ]
+    hardship_7d = 0
+    try:
+        latest = conn.execute("SELECT MAX(day) AS d FROM hardship_events").fetchone()
+        if latest and latest["d"] is not None:
+            cutoff = int(latest["d"]) - 7
+            hrow = conn.execute(
+                "SELECT COUNT(*) AS n FROM hardship_events WHERE day > ?",
+                (cutoff,),
+            ).fetchone()
+            if hrow:
+                hardship_7d = int(hrow["n"] or 0)
+    except sqlite3.OperationalError:
+        pass
     return {
         "active_upgrades": upgrades,
         "upgrade_count": len(upgrades),
         "total_track_steps": len(MODERNIZATION_TRACK),
+        "hardship_events_7d": hardship_7d,
         "recent_emergencies": events,
     }

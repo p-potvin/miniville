@@ -72,6 +72,9 @@ SECTIONS = {
     "hardship": "Town Life",
     "hardship_flareup": "Neighbors",
     "pantry_split": "Neighbors",
+    "loan_default": "Working Life",
+    "hardship_feud_hearing": "Civic Life",
+    "hardship_wave": "Civic Life",
     # the paper used to be blind to everything the town gained later: no
     # council, no clubs, no feuds, no careers, no obituaries
     "hired": "Working Life",
