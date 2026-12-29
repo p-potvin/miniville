@@ -199,6 +199,23 @@ def collect_payments(conn: sqlite3.Connection, tick: int, seed: str) -> dict[str
                     (missed, tick, lid),
                 )
                 _bump_rel(conn, borrower_id, lender_id, tick, 2.0, -15.0)
+                try:
+                    from . import gossip, trust_ledger
+                    from .timekeeper import day_of as _day_of
+                    _d = _day_of(tick)
+                    trust_ledger.adjust_trust(
+                        conn, lender_id, borrower_id, _d,
+                        trust_delta=-12.0, reliability_delta=-18.0, grudge_delta=12.0,
+                        reason="loan_default",
+                    )
+                    gossip.ensure_gossip_schema(conn)
+                    conn.execute(
+                        "INSERT INTO gossip_items(day, source_id, subject_id, clique_id, sentiment, reach_count, trust_delta, summary) "
+                        "VALUES (?, ?, ?, NULL, 'negative', 1, -2.0, ?)",
+                        (_d, lender_id, borrower_id, f"defaulted on a Credit Union loan from {row['lender_name']}"[:200]),
+                    )
+                except Exception:
+                    pass
                 emit(
                     conn, tick, "life_event", place_id=place_id,
                     a=borrower_id, b=lender_id, importance=NOTABLE,
