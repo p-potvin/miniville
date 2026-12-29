@@ -138,6 +138,17 @@ def daily_clique_gathering(conn: sqlite3.Connection, day: int, seed: str = "") -
         """,
         (day, cid, place_id, len(m_ids), summary),
     )
+    try:
+        from . import gossip
+        gossip.ensure_gossip_schema(conn)
+        conn.execute(
+            """INSERT INTO gossip_items
+               (day, source_id, subject_id, clique_id, sentiment, reach_count, trust_delta, summary)
+               VALUES (?, ?, ?, ?, 'positive', ?, 1.0, ?)""",
+            (int(day), m_ids[0], m_ids[1], cid, len(m_ids), summary),
+        )
+    except Exception:
+        pass
     emit(
         conn, day * TICKS_PER_DAY, "clique_gathering",
         place_id=place_id, importance=MINOR,
