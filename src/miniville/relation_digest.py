@@ -22,6 +22,20 @@ def build_relation_digest(conn: sqlite3.Connection) -> dict[str, Any]:
     pillars = social_influence.top_social_pillars(conn, limit=3)
     solidarity = household_solidarity.solidarity_summary(conn)
     storylines = relation_alerts.relation_storylines(conn)
+    hardship_summary = None
+    try:
+        from . import hardship_events
+        hs = hardship_events.hardship_status(conn, limit=3)
+        if hs["total"]:
+            hardship_summary = {
+                "total": hs["total"],
+                "price_squeezes": hs["price_squeezes"],
+                "feud_flareups": hs["feud_flareups"],
+                "pantry_splits": hs["pantry_splits"],
+                "total_shared_cents": hs["total_shared_cents"],
+            }
+    except Exception:
+        pass
     return {
         "health": health,
         "top_pillars": pillars,
@@ -30,6 +44,7 @@ def build_relation_digest(conn: sqlite3.Connection) -> dict[str, Any]:
             "strongest": solidarity["strongest"],
             "most_strained": solidarity["most_strained"],
         },
+        "hardship": hardship_summary,
         "headlines": storylines["headlines"],
     }
 
@@ -49,6 +64,12 @@ def format_relation_digest(digest: dict[str, Any]) -> str:
         lines.append(f"Warmest : {hs['strongest']['household_name']} ({hs['strongest']['solidarity_score']})")
     if hs.get("most_strained"):
         lines.append(f"Strained: {hs['most_strained']['household_name']} ({hs['most_strained']['solidarity_score']})")
+    hd = digest.get("hardship")
+    if hd:
+        lines.append(
+            f"Hardship: {hd['price_squeezes']} squeezes, {hd['feud_flareups']} flare-ups, "
+            f"{hd['pantry_splits']} pantry splits (${hd['total_shared_cents'] / 100:.2f} shared)"
+        )
     if digest["headlines"]:
         lines.append("Headlines:")
         for hl in digest["headlines"]:
