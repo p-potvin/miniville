@@ -95,10 +95,28 @@ def household_wellbeing_snapshot(conn: sqlite3.Connection, limit: int = 5) -> di
             grid_status = str(row["grid_status"])
     except sqlite3.OperationalError:
         pass
+    hardship_resilience = {
+        "price_squeezes": 0,
+        "feud_flareups": 0,
+        "pantry_splits": 0,
+        "total_shared_cents": 0,
+    }
+    try:
+        from . import hardship_events
+        hs = hardship_events.hardship_status(conn, limit=1)
+        hardship_resilience = {
+            "price_squeezes": hs["price_squeezes"],
+            "feud_flareups": hs["feud_flareups"],
+            "pantry_splits": hs["pantry_splits"],
+            "total_shared_cents": hs["total_shared_cents"],
+        }
+    except Exception:
+        pass
     return {
         "households": ranking,
         "count": len(ranking),
         "price_multiplier": float(ow["price_multiplier"]) if ow else 1.0,
         "freight_status": str(ow["freight_status"]) if ow else None,
         "grid_status": grid_status,
+        "hardship_resilience": hardship_resilience,
     }
