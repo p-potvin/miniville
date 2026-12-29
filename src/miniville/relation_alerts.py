@@ -95,6 +95,18 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
 
+    latest_boycott = _safe_one(
+        conn,
+        """
+        SELECT g.name AS group_name, p.name AS place_name, b.started_day, b.until_day
+        FROM boycotts b
+        JOIN groups g ON g.id = b.group_id
+        JOIN places p ON p.id = b.place_id
+        ORDER BY b.started_day DESC
+        LIMIT 1
+        """,
+    )
+
     headlines: list[str] = []
     if hottest_grudge:
         headlines.append(
@@ -119,7 +131,13 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
             f"({tag}, heat {hottest_hotspot['heat_score']:.1f})."
         )
 
+    if latest_boycott:
+        headlines.append(
+            f"Boycott: {latest_boycott['group_name']} is boycotting {latest_boycott['place_name']}."
+        )
+
     return {
+        "latest_boycott": latest_boycott,
         "hottest_grudge": hottest_grudge,
         "top_mediator": top_mediator,
         "top_alliance": top_alliance,
