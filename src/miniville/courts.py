@@ -85,6 +85,32 @@ def _find_dispute(conn: sqlite3.Connection, day: int) -> tuple[str, int | None, 
     except sqlite3.OperationalError:
         pass
 
+    # 1b. Hardship feud flare-up from hardship_events
+    try:
+        hf = conn.execute(
+            """SELECT h.a_id, h.b_id
+               FROM hardship_events h
+               JOIN agents aa ON aa.id = h.a_id AND aa.alive = 1 AND aa.is_child = 0
+               JOIN agents ba ON ba.id = h.b_id AND ba.alive = 1 AND ba.is_child = 0
+               WHERE h.kind = 'feud_flareup'
+                 AND h.a_id IS NOT NULL AND h.b_id IS NOT NULL
+                 AND h.a_id != h.b_id
+                 AND h.day >= ?
+                 AND NOT EXISTS (
+                     SELECT 1 FROM court_cases c
+                     WHERE c.kind = 'hardship_feud_hearing'
+                       AND ((c.plaintiff_id = h.a_id AND c.defendant_id = h.b_id)
+                            OR (c.plaintiff_id = h.b_id AND c.defendant_id = h.a_id))
+                       AND c.day >= ?
+                 )
+               ORDER BY h.day DESC, h.id DESC LIMIT 1""",
+            (day - 14, day - 30),
+        ).fetchone()
+        if hf:
+            return "hardship_feud_hearing", int(hf["a_id"]), int(hf["b_id"])
+    except sqlite3.OperationalError:
+        pass
+
     # 2. Bitter rivalry (affinity <= -25)
     riv = conn.execute(
         """SELECT r.a_id, r.b_id
@@ -212,6 +238,12 @@ def daily_courts(conn: sqlite3.Connection, day: int, seed: str = "miniville") ->
         verdict = r.choices(
             ("restitution_ordered", "mediated_settlement", "dismissed"),
             weights=(0.65, 0.25, 0.10),
+            k=1,
+        )[0]
+    elif kind == "hardship_feud_hearing":
+        verdict = r.choices(
+            ("mediated_settlement", "community_service", "restitution_ordered", "dismissed"),
+            weights=(0.50, 0.25, 0.15, 0.10),
             k=1,
         )[0]
     else:
