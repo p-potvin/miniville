@@ -135,8 +135,25 @@ def list_clique_rivalries(conn: sqlite3.Connection, limit: int = 10) -> list[dic
 
 def clique_rivalry_summary(conn: sqlite3.Connection) -> dict[str, Any]:
     items = list_clique_rivalries(conn, limit=10)
+    peak_grudge = max((r["avg_grudge"] for r in items), default=0.0)
+    flareups_7d = 0
+    try:
+        latest = conn.execute("SELECT MAX(day) AS d FROM hardship_events").fetchone()
+        if latest and latest["d"] is not None:
+            cutoff = int(latest["d"]) - 7
+            frow = conn.execute(
+                "SELECT COUNT(*) AS n FROM hardship_events "
+                "WHERE kind = 'feud_flareup' AND day > ?",
+                (cutoff,),
+            ).fetchone()
+            if frow:
+                flareups_7d = int(frow["n"] or 0)
+    except sqlite3.OperationalError:
+        pass
     return {
         "total_rivalries": len(items),
-        "peak_grudge": max((r["avg_grudge"] for r in items), default=0.0),
+        "peak_grudge": peak_grudge,
+        "hardship_flareups_7d": flareups_7d,
+        "escalated": bool(peak_grudge >= 15.0 or flareups_7d > 0),
         "rivalries": items,
     }
