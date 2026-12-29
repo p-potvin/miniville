@@ -108,10 +108,11 @@ def _give_job(conn: sqlite3.Connection, agent_id: int, occupation: str, r,
 
 
 def effective_immigration_cap(conn: sqlite3.Connection, base_n: int) -> int:
-    """Adjust requested immigration batch size using regional migration pressure."""
+    """Adjust requested immigration batch size using regional pressure & hardship waves."""
     n = max(0, int(base_n))
     if n == 0:
         return 0
+    cap = n
     try:
         row = conn.execute(
             "SELECT migration_pressure FROM outside_world_log ORDER BY day DESC LIMIT 1"
@@ -119,10 +120,24 @@ def effective_immigration_cap(conn: sqlite3.Connection, base_n: int) -> int:
         if row and row["migration_pressure"] is not None:
             mp = max(-1.0, min(1.0, float(row["migration_pressure"])))
             scale = 1.0 + 0.5 * mp
-            return max(1, int(round(n * scale))) if mp > -0.8 else 0
+            cap = max(1, int(round(n * scale))) if mp > -0.8 else 0
     except sqlite3.OperationalError:
         pass
-    return n
+    if cap > 0:
+        try:
+            latest = conn.execute("SELECT MAX(day) AS d FROM hardship_events").fetchone()
+            if latest and latest["d"] is not None:
+                cutoff = int(latest["d"]) - 7
+                hrow = conn.execute(
+                    "SELECT COUNT(*) AS n FROM hardship_events "
+                    "WHERE kind IN ('price_squeeze', 'feud_flareup') AND day > ?",
+                    (cutoff,),
+                ).fetchone()
+                if hrow and int(hrow["n"] or 0) >= 2:
+                    cap = max(0, cap - 1)
+        except sqlite3.OperationalError:
+            pass
+    return cap
 
 
 def immigrate(conn: sqlite3.Connection, n: int, tick: int, seed: str,
