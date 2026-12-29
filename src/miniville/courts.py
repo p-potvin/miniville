@@ -240,6 +240,12 @@ def daily_courts(conn: sqlite3.Connection, day: int, seed: str = "miniville") ->
             weights=(0.65, 0.25, 0.10),
             k=1,
         )[0]
+    elif kind == "hardship_feud_hearing":
+        verdict = r.choices(
+            ("mediated_settlement", "community_service", "restitution_ordered", "dismissed"),
+            weights=(0.50, 0.25, 0.15, 0.10),
+            k=1,
+        )[0]
     else:
         choices = (
             ("restitution_ordered", "community_service", "mediated_settlement", "dismissed")
