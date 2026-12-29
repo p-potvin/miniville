@@ -45,15 +45,39 @@ def _current_day(conn: sqlite3.Connection) -> int:
 
 
 def market_mood_context(conn: sqlite3.Connection) -> dict[str, Any]:
-    """Return latest outside-world supply/price mood affecting civic sentiment."""
+    """Return latest outside-world supply/price & hardship mood affecting civic sentiment."""
+    hardship_strain = 0
+    if _table_exists(conn, "hardship_events"):
+        latest_h = conn.execute("SELECT MAX(day) AS d FROM hardship_events").fetchone()
+        if latest_h and latest_h["d"] is not None:
+            cutoff_h = int(latest_h["d"]) - 14
+            hrow = conn.execute(
+                "SELECT COUNT(*) AS n FROM hardship_events "
+                "WHERE kind IN ('price_squeeze', 'feud_flareup') AND day >= ?",
+                (cutoff_h,),
+            ).fetchone()
+            if hrow:
+                hardship_strain = int(hrow["n"] or 0)
     if not _table_exists(conn, "outside_world_log"):
-        return {"supply_index": 1.0, "price_multiplier": 1.0, "freight_status": "unknown", "strained": False}
+        return {
+            "supply_index": 1.0,
+            "price_multiplier": 1.0,
+            "freight_status": "unknown",
+            "hardship_strain_count": hardship_strain,
+            "strained": bool(hardship_strain > 0),
+        }
     row = conn.execute(
         "SELECT supply_index, price_multiplier, freight_status FROM outside_world_log "
         "ORDER BY day DESC LIMIT 1"
     ).fetchone()
     if not row:
-        return {"supply_index": 1.0, "price_multiplier": 1.0, "freight_status": "unknown", "strained": False}
+        return {
+            "supply_index": 1.0,
+            "price_multiplier": 1.0,
+            "freight_status": "unknown",
+            "hardship_strain_count": hardship_strain,
+            "strained": bool(hardship_strain > 0),
+        }
     supply = float(row["supply_index"])
     price = float(row["price_multiplier"])
     status = str(row["freight_status"])
@@ -61,7 +85,8 @@ def market_mood_context(conn: sqlite3.Connection) -> dict[str, Any]:
         "supply_index": supply,
         "price_multiplier": price,
         "freight_status": status,
-        "strained": bool(supply < 0.90 or status in ("delayed", "halted")),
+        "hardship_strain_count": hardship_strain,
+        "strained": bool(supply < 0.90 or status in ("delayed", "halted") or hardship_strain > 0),
     }
 
 
@@ -144,6 +169,16 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
         if row:
             projects_sponsored = int(row["n"])
 
+    pantry_splits_given = 0
+    if _table_exists(conn, "hardship_events"):
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM hardship_events "
+            "WHERE kind = 'pantry_split' AND a_id = ? AND day >= ?",
+            (aid, cutoff),
+        ).fetchone()
+        if row:
+            pantry_splits_given = int(row["n"])
+
     gossip_tilt = 0.0
     if _table_exists(conn, "gossip_items"):
         row = conn.execute(
@@ -159,6 +194,7 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
 
     raw_bonus = (
         gossip_tilt
+        + min(pantry_splits_given, 3) * 0.35
         +         projects_sponsored * 0.35
         +         broadcasts_hosted * 0.15
         +         cases_presided * 0.20
@@ -182,6 +218,7 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
         "cases_presided": cases_presided,
         "broadcasts_hosted": broadcasts_hosted,
         "projects_sponsored": projects_sponsored,
+        "pantry_splits_given": pantry_splits_given,
         "gossip_tilt": round(gossip_tilt, 3),
         "civic_bonus": civic_bonus,
     }
