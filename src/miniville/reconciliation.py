@@ -182,8 +182,20 @@ def reconciliation_summary(conn: sqlite3.Connection) -> dict[str, Any]:
         FROM reconciliation_truces
         """
     ).fetchone()
+    total_truces = int(stats["total_truces"]) if stats else 0
+    hardship_flareups = 0
+    try:
+        frow = conn.execute(
+            "SELECT COUNT(*) AS n FROM hardship_events WHERE kind = 'feud_flareup'"
+        ).fetchone()
+        if frow:
+            hardship_flareups = int(frow["n"] or 0)
+    except sqlite3.OperationalError:
+        pass
     return {
-        "total_truces": int(stats["total_truces"]) if stats else 0,
+        "total_truces": total_truces,
+        "hardship_flareups": hardship_flareups,
+        "peace_balance": total_truces - hardship_flareups,
         "total_grudge_reduced": round(float(stats["total_grudge_reduced"]), 1) if stats else 0.0,
         "recent": list_truces(conn, limit=15),
     }
