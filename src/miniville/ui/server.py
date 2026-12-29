@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/civic/resilience")
+    def civic_resilience_view(limit: int = Query(15, le=50)):
+        c = conn()
+        try:
+            from .. import civic_resilience
+            return civic_resilience.resilience_status(c, limit=limit)
+        finally:
+            c.close()
+
     @app.get("/api/outside/status")
     def outside_status_view(limit: int = Query(14, le=60)):
         c = conn()
