@@ -1585,6 +1585,68 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/town/crisis-pulse")
+    def town_crisis_pulse_view():
+        c = conn()
+        try:
+            import sqlite3
+            from .. import crime, clique_rivalry
+
+            grid_status = "normal"
+            try:
+                urow = c.execute(
+                    "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+                ).fetchone()
+                if urow and urow["grid_status"]:
+                    grid_status = str(urow["grid_status"])
+            except sqlite3.OperationalError:
+                pass
+
+            weather_severity = 0
+            try:
+                wrow = c.execute(
+                    "SELECT severity FROM weather_days ORDER BY day DESC LIMIT 1"
+                ).fetchone()
+                if wrow and wrow["severity"] is not None:
+                    weather_severity = int(wrow["severity"])
+            except sqlite3.OperationalError:
+                pass
+
+            hardship_events_7d = 0
+            try:
+                latest = c.execute("SELECT MAX(day) AS d FROM hardship_events").fetchone()
+                if latest and latest["d"] is not None:
+                    hrow = c.execute(
+                        "SELECT COUNT(*) AS n FROM hardship_events WHERE day > ?",
+                        (int(latest["d"]) - 7,),
+                    ).fetchone()
+                    hardship_events_7d = int(hrow["n"] or 0) if hrow else 0
+            except sqlite3.OperationalError:
+                pass
+
+            escalated_rivalries = 0
+            try:
+                riv = clique_rivalry.clique_rivalry_summary(c, limit=10)
+                if isinstance(riv, list):
+                    escalated_rivalries = sum(1 for r in riv if r.get("escalated"))
+                elif isinstance(riv, dict):
+                    escalated_rivalries = sum(
+                        1 for r in riv.get("rivalries", []) if r.get("escalated")
+                    )
+            except Exception:
+                pass
+
+            return {
+                "grid_status": grid_status,
+                "weather_severity": weather_severity,
+                "hardship_events_7d": hardship_events_7d,
+                "escalated_rivalries": escalated_rivalries,
+                "crime_offend_prob": round(crime.effective_offend_prob(c), 5),
+                "crime_catch_chance": round(crime.catch_chance(c), 5),
+            }
+        finally:
+            c.close()
+
     @app.get("/api/gazette/civic-brief")
     def gazette_civic_brief_view(limit: int = Query(5, le=20)):
         c = conn()
