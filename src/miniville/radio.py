@@ -240,6 +240,18 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
             lines.append(f"Hardship Watch: {hs['recent'][0]['summary']}.")
     except Exception:
         pass
+    try:
+        from . import clique_morale
+        circles = clique_morale.clique_morale_snapshot(conn, limit=10)
+        if circles:
+            lowest = min(circles, key=lambda c: c["morale_score"])
+            if float(lowest["morale_score"]) < 55.0:
+                lines.append(
+                    f"Circle Morale Alert: {lowest['name']} at {lowest['morale_score']}/100 "
+                    f"(stress {lowest['avg_stress']})."
+                )
+    except Exception:
+        pass
     return {
         "station": "WMNV 94.3 FM",
         "bulletins": lines,
