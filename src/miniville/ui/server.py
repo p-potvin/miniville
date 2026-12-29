@@ -1636,12 +1636,22 @@ def create_app(db_path: str | None = None) -> FastAPI:
             except Exception:
                 pass
 
+            boycotts_active = 0
+            try:
+                brow = c.execute("SELECT COUNT(*) AS n FROM boycotts").fetchone()
+                boycotts_active = int(brow["n"] or 0) if brow else 0
+            except sqlite3.OperationalError:
+                pass
+
+            eff_offend = crime.effective_offend_prob(c)
             return {
                 "grid_status": grid_status,
                 "weather_severity": weather_severity,
                 "hardship_events_7d": hardship_events_7d,
                 "escalated_rivalries": escalated_rivalries,
-                "crime_offend_prob": round(crime.effective_offend_prob(c), 5),
+                "boycotts_active": boycotts_active,
+                "crime_offend_prob": round(eff_offend, 5),
+                "crime_elevated": eff_offend > crime.P_OFFEND * 1.15,
                 "crime_catch_chance": round(crime.catch_chance(c), 5),
             }
         finally:

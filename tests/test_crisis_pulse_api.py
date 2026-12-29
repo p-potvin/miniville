@@ -32,3 +32,5 @@ def test_crisis_pulse_endpoint(tmp_path):
     assert "crime_offend_prob" in data
     assert "crime_catch_chance" in data
     assert data["crime_catch_chance"] <= 0.15
+    assert "crime_elevated" in data
+    assert "boycotts_active" in data
