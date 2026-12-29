@@ -123,6 +123,21 @@ def resident_dossier(conn: sqlite3.Connection, agent_id: int, limit: int = 5) ->
         (agent_id, agent_id, agent_id, limit),
     )
 
+    rep_rows = _safe_all(
+        conn,
+        """
+        SELECT
+            COALESCE(SUM(CASE WHEN sentiment = 'positive' THEN 1 ELSE 0 END), 0) AS pos,
+            COALESCE(SUM(CASE WHEN sentiment = 'negative' THEN 1 ELSE 0 END), 0) AS neg
+        FROM gossip_items
+        WHERE subject_id = ?
+        """,
+        (agent_id,),
+    )
+    pos_g = int(rep_rows[0]["pos"]) if rep_rows else 0
+    neg_g = int(rep_rows[0]["neg"]) if rep_rows else 0
+    gossip_reputation = {"positive": pos_g, "negative": neg_g, "net": pos_g - neg_g}
+
     return {
         "agent": agent,
         "cliques": cliques,
@@ -132,4 +147,5 @@ def resident_dossier(conn: sqlite3.Connection, agent_id: int, limit: int = 5) ->
         "recent_gossip": recent_gossip,
         "mutual_aid": mutual_aid,
         "hardship_history": hardship_history,
+        "gossip_reputation": gossip_reputation,
     }
