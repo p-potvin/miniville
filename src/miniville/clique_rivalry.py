@@ -101,6 +101,24 @@ def recompute_clique_rivalries(
             """,
             (day, ca, cb, edges, avg_g, summary),
         )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            src_row = conn.execute(
+                "SELECT agent_id FROM clique_members WHERE clique_id = ? LIMIT 1", (ca,)
+            ).fetchone()
+            sub_row = conn.execute(
+                "SELECT agent_id FROM clique_members WHERE clique_id = ? LIMIT 1", (cb,)
+            ).fetchone()
+            if src_row and sub_row:
+                conn.execute(
+                    """INSERT INTO gossip_items
+                       (day, source_id, subject_id, clique_id, sentiment, reach_count, trust_delta, summary)
+                       VALUES (?, ?, ?, ?, 'negative', ?, -1.5, ?)""",
+                    (int(day), int(src_row["agent_id"]), int(sub_row["agent_id"]), ca, edges, summary),
+                )
+        except Exception:
+            pass
         created += 1
 
     emit(
