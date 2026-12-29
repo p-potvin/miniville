@@ -41,4 +41,13 @@ def gossip_reputation_pulse(
     except sqlite3.OperationalError:
         return []
 
-    return [dict(row) for row in rows]
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        pos = int(item.get("positive_count") or 0)
+        neg = int(item.get("negative_count") or 0)
+        net = pos - neg
+        item["net_sentiment"] = net
+        item["tone"] = "praised" if net > 0 else ("embattled" if net < 0 else "mixed")
+        out.append(item)
+    return out
