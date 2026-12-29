@@ -110,6 +110,19 @@ def resident_dossier(conn: sqlite3.Connection, agent_id: int, limit: int = 5) ->
         (agent_id, agent_id, agent_id, limit),
     )
 
+    hardship_history = _safe_all(
+        conn,
+        """
+        SELECT day, kind, amount_cents, trigger, summary,
+               CASE WHEN a_id = ? THEN 'actor' ELSE 'recipient' END AS role
+        FROM hardship_events
+        WHERE a_id = ? OR b_id = ?
+        ORDER BY day DESC, id DESC
+        LIMIT ?
+        """,
+        (agent_id, agent_id, agent_id, limit),
+    )
+
     return {
         "agent": agent,
         "cliques": cliques,
@@ -118,4 +131,5 @@ def resident_dossier(conn: sqlite3.Connection, agent_id: int, limit: int = 5) ->
         "active_grudges": active_grudges,
         "recent_gossip": recent_gossip,
         "mutual_aid": mutual_aid,
+        "hardship_history": hardship_history,
     }
