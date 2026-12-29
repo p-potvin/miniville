@@ -938,6 +938,19 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
 
+    # Unified civic, resilience & outside-world brief headlines (v3.12)
+    try:
+        from . import gazette_brief
+        brief = gazette_brief.build_civic_brief(conn, limit=3)
+        for line in brief.get("headlines", [])[:3]:
+            items.append({
+                "badge": "CIVIC",
+                "text": str(line),
+                "kind": "civic_brief",
+            })
+    except Exception:
+        pass
+
     # Latest WMNV 94.3 FM radio broadcast if present
     try:
         from . import radio
