@@ -994,6 +994,26 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
     except Exception:
         pass
 
+    # Active venue boycott alert (v4.18)
+    try:
+        brow = conn.execute(
+            """SELECT g.name AS group_name, p.id AS place_id, p.name AS place_name
+               FROM boycotts b
+               JOIN groups g ON g.id = b.group_id
+               JOIN places p ON p.id = b.place_id
+               ORDER BY b.started_day DESC LIMIT 1"""
+        ).fetchone()
+        if brow:
+            items.append({
+                "badge": "✊ BOYCOTT",
+                "text": f"{brow['group_name']} is boycotting {brow['place_name']}",
+                "agent_id": None,
+                "place_id": int(brow["place_id"]),
+                "kind": "boycott",
+            })
+    except Exception:
+        pass
+
     # Breaking hardship, feud flare-up & pantry-split alert (v3.49)
     latest_hs = _safe_latest_hardship(conn)
     if latest_hs:
