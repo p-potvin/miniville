@@ -977,6 +977,23 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
             "kind": "crisis_pulse",
         })
 
+    # Elevated crime-pressure alert (v4.05)
+    try:
+        from . import crime
+        eff_offend = crime.effective_offend_prob(conn)
+        if eff_offend > crime.P_OFFEND * 1.15:
+            eff_catch = crime.catch_chance(conn)
+            pct = round((eff_offend / crime.P_OFFEND - 1.0) * 100)
+            items.append({
+                "badge": "🚨 CRIME PRESSURE",
+                "text": f"Hardship driving +{pct}% theft risk (catch chance {eff_catch * 100:.0f}%)",
+                "agent_id": None,
+                "place_id": None,
+                "kind": "crime_pressure",
+            })
+    except Exception:
+        pass
+
     # Breaking hardship, feud flare-up & pantry-split alert (v3.49)
     latest_hs = _safe_latest_hardship(conn)
     if latest_hs:
