@@ -2,13 +2,13 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Mon, 28 Dec 2026 10:51
+Last updated: Mon, 28 Dec 2026 11:13
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v3.02` — `civic_reputation.py` (unified civic record aggregating `civic_guarantees`, `reconciliation_truces`, `fire_brigade`, `trust_scores` tilt, and `outside_world_log` mood; wired into `politics.py` elections, `GET /api/civic/reputation`, `civic-reputation` CLI, and cross-module tests).
-- **Test baseline:** `538 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v3.06` — fixed `emit()`/`remember()` signatures across `civic_guarantees`, `outside_world`, `civic_resilience`; coupled `crime.py` hardship offense probability to `outside_world_log` price strain; added cross-system event/describe/conservation invariant tests.
+- **Test baseline:** `540 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
@@ -23,6 +23,7 @@ Last updated: Mon, 28 Dec 2026 10:51
 
 ## Known Traps & Gotchas
 
+- **`events.emit()` & `memory.remember()` signatures:** `emit(conn, tick, kind='town_event', place_id=None, a=None, b=None, importance=..., text='...', **data)` — never pass `NOTABLE`/`MINOR` as the 3rd arg! `remember(conn, agent_id, tick, text, kind=..., importance=<int>)` expects an integer importance (lesson from `v3.03`).
 - **API file path:** FastAPI routes live in `src/miniville/ui/server.py` (there is **no** `src/miniville/api.py`).
 - **SQLite numeric literals:** Never use Python underscores (`100_000`) inside raw SQL strings — SQLite throws `OperationalError: unrecognized token`.
 - **`marital_status` values:** Dataset uses `married_present`, `never_married`, `divorced`, `widowed`, `separated` (never `married`).

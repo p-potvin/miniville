@@ -255,10 +255,11 @@ def _run_emergency_response(conn: sqlite3.Connection, day: int, tick: int) -> in
         (day, trigger_kind, district, len(responders), battery_buffered, summary),
     )
     emit(
-        conn, tick, NOTABLE, "resilience",
-        f"Town response: {summary}.",
-        actors=[aid for aid, _, _ in responders],
-        data={"trigger_kind": trigger_kind, "district": district, "battery_buffered": bool(battery_buffered)},
+        conn, tick, "town_event", a=responders[0][0],
+        importance=NOTABLE, text=f"Town response: {summary}.",
+        tag="resilience", trigger_kind=trigger_kind, district=district,
+        battery_buffered=bool(battery_buffered),
+        responders=[aid for aid, _, _ in responders],
     )
     return 1
 
@@ -311,10 +312,11 @@ def _maybe_advance_modernization(conn: sqlite3.Connection, day: int, tick: int) 
             (key, label, day, cost_cents, len(stewards), effect_summary),
         )
         emit(
-            conn, tick, MAJOR, "modernization",
-            f"Civic upgrade completed: {label} (${cost_cents / 100:.2f}) — {effect_summary}.",
-            actors=[aid for aid, _, _ in stewards],
-            data={"upgrade_key": key, "cost_cents": cost_cents},
+            conn, tick, "town_event", a=stewards[0][0],
+            importance=MAJOR,
+            text=f"Civic upgrade completed: {label} (${cost_cents / 100:.2f}) — {effect_summary}.",
+            tag="modernization", upgrade_key=key, cost_cents=cost_cents,
+            stewards=[aid for aid, _, _ in stewards],
         )
         return key
 

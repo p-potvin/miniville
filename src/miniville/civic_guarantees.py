@@ -273,14 +273,14 @@ def _cosign_distressed_loans(
             (day, gid, borrower_id, lender_id, loan_id, pay, summary),
         )
         remember(
-            conn, borrower_id, tick, kind="civic_guarantee",
-            text=summary, importance=0.6,
+            conn, borrower_id, tick, text=summary,
+            kind="civic_guarantee", importance=3,
         )
         emit(
-            conn, tick, NOTABLE, "civic_guarantee",
-            f"Loan guarantee: {summary}.",
-            actors=[gid, borrower_id, lender_id],
-            data={"loan_id": loan_id, "amount_cents": pay},
+            conn, tick, "town_event", a=gid, b=borrower_id,
+            importance=NOTABLE, text=f"Loan guarantee: {summary}.",
+            tag="civic_guarantee", loan_id=loan_id, amount_cents=pay,
+            lender_id=lender_id,
         )
         rescued += 1
         total_cents += pay
@@ -385,10 +385,10 @@ def _post_feud_peace_bonds(
             (day, mid, pair[0], pair[1], PEACE_BOND_CENTS, summary),
         )
         emit(
-            conn, tick, NOTABLE, "peace_bond",
-            f"Peace bond posted: {summary}.",
-            actors=[mid, a_id, b_id],
-            data={"amount_cents": PEACE_BOND_CENTS, "grudge_drop": abs(grudge_drop)},
+            conn, tick, "town_event", a=mid, b=a_id,
+            importance=NOTABLE, text=f"Peace bond posted: {summary}.",
+            tag="peace_bond", counterparty_id=b_id,
+            amount_cents=PEACE_BOND_CENTS, grudge_drop=abs(grudge_drop),
         )
         bonds_posted += 1
         total_cents += PEACE_BOND_CENTS
@@ -435,9 +435,9 @@ def _flag_fragile_backing_strain(
             (day, a_id, b_id, summary),
         )
         emit(
-            conn, tick, MINOR, "fragile_strain",
-            f"Trust strain: {summary}.",
-            actors=[a_id, b_id],
+            conn, tick, "town_event", a=a_id, b=b_id,
+            importance=MINOR, text=f"Trust strain: {summary}.",
+            tag="fragile_strain",
         )
         alerts += 1
 
