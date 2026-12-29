@@ -1558,6 +1558,94 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/outside/status")
+    def outside_status_view(limit: int = Query(14, le=60)):
+        c = conn()
+        try:
+            from .. import outside_world
+            return {
+                "latest": outside_world.latest_status(c),
+                "history": outside_world.recent_history(c, limit=limit),
+            }
+        finally:
+            c.close()
+
+    @app.get("/api/civic/guarantees")
+    def civic_guarantees_view(
+        limit: int = Query(20, le=50),
+        kind: str | None = Query(None),
+    ):
+        c = conn()
+        try:
+            from .. import civic_guarantees
+            return {
+                "summary": civic_guarantees.guarantees_summary(c),
+                "guarantees": civic_guarantees.recent_guarantees(c, limit=limit, kind=kind),
+            }
+        finally:
+            c.close()
+
+    @app.get("/api/relations/isolated")
+    def trust_isolated_view(limit: int = Query(15, le=50), min_trust: float = Query(55.0)):
+        c = conn()
+        try:
+            from .. import trust_isolated
+            return {"residents": trust_isolated.isolated_residents(c, limit=limit, min_trust=min_trust)}
+        finally:
+            c.close()
+
+    @app.get("/api/relations/fragile")
+    def trust_fragile_view(
+        limit: int = Query(15, le=50),
+        min_trust: float = Query(60.0),
+        max_reliability: float = Query(45.0),
+    ):
+        c = conn()
+        try:
+            from .. import trust_fragile
+            return {
+                "fragile": trust_fragile.fragile_ties(
+                    c, limit=limit, min_trust=min_trust, max_reliability=max_reliability
+                )
+            }
+        finally:
+            c.close()
+
+    @app.get("/api/relations/bonds")
+    def trust_bonds_view(
+        limit: int = Query(15, le=50),
+        min_trust: float = Query(65.0),
+        max_grudge: float = Query(5.0, ge=0.0),
+    ):
+        c = conn()
+        try:
+            from .. import trust_bonds
+            return {
+                "bonds": trust_bonds.mutual_bonds(
+                    c, limit=limit, min_trust=min_trust, max_grudge=max_grudge
+                )
+            }
+        finally:
+            c.close()
+
+    @app.get("/api/relations/hotspots")
+    def trust_hotspots_view(limit: int = Query(15, le=50), min_grudge: float = Query(10.0, ge=1.0)):
+        c = conn()
+        try:
+            from .. import trust_hotspots
+            return {"hotspots": trust_hotspots.feud_hotspots(c, limit=limit, min_grudge=min_grudge)}
+        finally:
+            c.close()
+
+    @app.get("/api/relations/brief")
+    def trust_brief_view(limit: int = Query(5, le=20)):
+        c = conn()
+        try:
+            from .. import trust_brief
+            return trust_brief.relations_brief(c, limit=limit)
+        finally:
+            c.close()
+
     @app.get("/api/relations/dormant")
     def trust_dormant_view(
         limit: int = Query(15, le=100),

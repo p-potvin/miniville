@@ -2,8 +2,10 @@
 
 Autonomous town simulation seeded by NVIDIA Nemotron-Personas-USA.
 
-**First, every session: read `docs/STATE.md`** (mandate, decisions, blockers,
-resume pointer). Update it before finishing.
+**Begin every turn by reading `docs/STATE.md`** (current snapshot, rules,
+known traps, resume pointer). Update it before finishing, and archive older
+entries into `docs/STATE_ARCHIVE.md` when it grows beyond ~250 lines so
+current state stays at the top.
 
 **Two agents share this repo** (workstation + cloud Devin). Pull before working,
 push small commits to `autodev` often, and coordinate via `docs/AGENT_SYNC.md`

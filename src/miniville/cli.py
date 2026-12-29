@@ -2207,6 +2207,126 @@ def cmd_relation_dormant(args) -> int:
     return 0
 
 
+def cmd_relation_brief(args) -> int:
+    from . import trust_brief
+    conn = dbmod.connect(args.db)
+    b = trust_brief.relations_brief(conn, limit=args.limit)
+    coh = b["cohesion"]
+    print(f"Relations Brief (limit {args.limit}) — Cohesion {coh['cohesion_score']:.1f}/100 ({coh['living_pairs']} pairs)")
+    print(f"  avg_trust={coh['avg_trust']:.1f} · high_trust={coh['high_trust_share']*100:.1f}% · grudges={coh['grudge_share']*100:.1f}%")
+    if b["top_coalitions"]:
+        print(f"  Top coalitions: {len(b['top_coalitions'])} (lead target: {b['top_coalitions'][0]['target_name']})")
+    if b["top_polarizing"]:
+        print(f"  Most polarizing: {b['top_polarizing'][0]['name']} (spread {b['top_polarizing'][0]['spread']:.1f})")
+    if b["dormant_ties"]:
+        print(f"  Dormant ties: {len(b['dormant_ties'])} (oldest idle: {b['dormant_ties'][0]['days_idle']}d)")
+    return 0
+
+
+def cmd_relation_hotspots(args) -> int:
+    from . import trust_hotspots
+    conn = dbmod.connect(args.db)
+    rows = trust_hotspots.feud_hotspots(conn, limit=args.limit, min_grudge=args.min_grudge)
+    if not rows:
+        print("No active feud hotspots above threshold.")
+        return 0
+    print(f"Feud Hotspots (limit {args.limit}, min_grudge {args.min_grudge}):")
+    for r in rows:
+        tag = " [MUTUAL]" if r["mutual_feud"] else ""
+        print(
+            f"  - {r['a_name']} -> {r['b_name']}: heat={r['heat_score']:.1f} "
+            f"(grudge={r['grudge']:.1f}, rev={r['reverse_grudge']:.1f}){tag}"
+        )
+    return 0
+
+
+def cmd_relation_bonds(args) -> int:
+    from . import trust_bonds
+    conn = dbmod.connect(args.db)
+    rows = trust_bonds.mutual_bonds(
+        conn, limit=args.limit, min_trust=args.min_trust, max_grudge=args.max_grudge
+    )
+    if not rows:
+        print("No mutual high-trust bonds matching filter.")
+        return 0
+    print(f"Mutual Bonds (limit {args.limit}, min_trust {args.min_trust}, max_grudge {args.max_grudge}):")
+    for r in rows:
+        print(
+            f"  - {r['a_name']} <-> {r['b_name']}: strength={r['bond_strength']:.1f} "
+            f"(trust={r['a_trust_b']:.1f}/{r['b_trust_a']:.1f}, rel={r['avg_reliability']:.1f})"
+        )
+    return 0
+
+
+def cmd_relation_fragile(args) -> int:
+    from . import trust_fragile
+    conn = dbmod.connect(args.db)
+    rows = trust_fragile.fragile_ties(
+        conn, limit=args.limit, min_trust=args.min_trust, max_reliability=args.max_reliability
+    )
+    if not rows:
+        print("No fragile trust ties matching filter.")
+        return 0
+    print(f"Fragile Ties (limit {args.limit}, min_trust {args.min_trust}, max_rel {args.max_reliability}):")
+    for r in rows:
+        print(
+            f"  - {r['a_name']} -> {r['b_name']}: gap={r['fragility_gap']:.1f} "
+            f"(trust={r['trust']:.1f}, rel={r['reliability']:.1f}, {r['reason']})"
+        )
+    return 0
+
+
+def cmd_relation_isolated(args) -> int:
+    from . import trust_isolated
+    conn = dbmod.connect(args.db)
+    rows = trust_isolated.isolated_residents(conn, limit=args.limit, min_trust=args.min_trust)
+    if not rows:
+        print("No living residents found.")
+        return 0
+    print(f"Isolated Residents (limit {args.limit}, min_trust {args.min_trust}):")
+    for r in rows:
+        print(
+            f"  - {r['name']:<22} allies={r['ally_count']:>2} rivals={r['rival_count']:>2} "
+            f"raters={r['rater_count']:>2} avg_in={r['avg_incoming_trust']:>5.1f}"
+        )
+    return 0
+
+
+def cmd_outside_world(args) -> int:
+    from . import outside_world
+    conn = dbmod.connect(args.db)
+    rows = outside_world.recent_history(conn, limit=args.limit)
+    if not rows:
+        print("No outside-world history recorded yet.")
+        return 0
+    print(f"Outside World Pulse (last {len(rows)} days):")
+    for r in rows:
+        print(
+            f"  - Day {r['day']:>3} [{r['freight_status']:<7}] "
+            f"supply={r['supply_index']:.2f} price=x{r['price_multiplier']:.2f} "
+            f"visitors={r['visitors']:>2} mig={r['migration_pressure']:+.2f}  {r['summary']}"
+        )
+    return 0
+
+
+def cmd_civic_guarantees(args) -> int:
+    from . import civic_guarantees
+    conn = dbmod.connect(args.db)
+    summary = civic_guarantees.guarantees_summary(conn)
+    rows = civic_guarantees.recent_guarantees(conn, limit=args.limit, kind=args.kind)
+    print(
+        f"Civic Guarantees: total={summary['total_events']} "
+        f"loans_rescued={summary['loans_rescued']} "
+        f"peace_bonds={summary['peace_bonds_posted']} "
+        f"strain_alerts={summary['strain_alerts']} "
+        f"backed=${summary['total_backed_cents'] / 100:.2f}"
+    )
+    for r in rows:
+        amt = f"${r['amount_cents'] / 100:.2f}" if r["amount_cents"] else "-"
+        print(f"  - Day {r['day']:>3} [{r['kind']:<14}] {amt:>8}  {r['summary']}")
+    return 0
+
+
 def cmd_loans(args) -> int:
     from . import banking
     conn = dbmod.connect(args.db)
@@ -2817,6 +2937,39 @@ def main(argv=None) -> int:
     pr_dorm.add_argument("--min-age-days", type=int, default=14)
     pr_dorm.add_argument("--current-day", type=int, default=None)
     pr_dorm.set_defaults(fn=cmd_relation_dormant)
+
+    pr_brief = sub.add_parser("relation-brief", help="Show unified town relations briefing")
+    pr_brief.add_argument("--limit", type=int, default=5)
+    pr_brief.set_defaults(fn=cmd_relation_brief)
+
+    pr_hot = sub.add_parser("relation-hotspots", help="Show highest-risk feud hotspots")
+    pr_hot.add_argument("--limit", type=int, default=15)
+    pr_hot.add_argument("--min-grudge", type=float, default=10.0)
+    pr_hot.set_defaults(fn=cmd_relation_hotspots)
+
+    pr_bonds = sub.add_parser("relation-bonds", help="Show strongest mutual trusted bonds")
+    pr_bonds.add_argument("--limit", type=int, default=15)
+    pr_bonds.add_argument("--min-trust", type=float, default=65.0)
+    pr_bonds.add_argument("--max-grudge", type=float, default=5.0)
+    pr_bonds.set_defaults(fn=cmd_relation_bonds)
+
+    pr_frag = sub.add_parser("relation-fragile", help="Show high-trust yet unreliable ties")
+    pr_frag.add_argument("--limit", type=int, default=15)
+    pr_frag.add_argument("--min-trust", type=float, default=60.0)
+    pr_frag.add_argument("--max-reliability", type=float, default=45.0)
+    pr_frag.set_defaults(fn=cmd_relation_fragile)
+
+    pr_iso = sub.add_parser("relation-isolated", help="Show living residents with fewest trusted allies")
+    pr_iso.add_argument("--limit", type=int, default=15)
+    pr_iso.add_argument("--min-trust", type=float, default=55.0)
+    pr_iso.set_defaults(fn=cmd_relation_isolated)
+    powd = sub.add_parser("outside-world", help="Show outside-world freight, supply, tourism, and migration pulse")
+    powd.add_argument("--limit", type=int, default=14)
+    powd.set_defaults(fn=cmd_outside_world)
+    pcg = sub.add_parser("civic-guarantees", help="Show trust-backed loan guarantees, peace bonds, and strain alerts")
+    pcg.add_argument("--limit", type=int, default=20)
+    pcg.add_argument("--kind", choices=["loan_cosign", "peace_bond", "fragile_strain"], default=None)
+    pcg.set_defaults(fn=cmd_civic_guarantees)
     plon = sub.add_parser("loans", help="List peer-backed Credit Union loans")
     plon.add_argument("--status", choices=["active", "repaid", "defaulted", "all"], default="all")
     plon.add_argument("--limit", type=int, default=40)

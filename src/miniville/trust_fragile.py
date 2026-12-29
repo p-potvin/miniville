@@ -1,0 +1,50 @@
+"""Bounded SQLite detector for high-trust, low-reliability fragile ties (v2.79)."""
+from __future__ import annotations
+
+import sqlite3
+from typing import Any
+
+
+def fragile_ties(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 15,
+    min_trust: float = 60.0,
+    max_reliability: float = 45.0,
+) -> list[dict[str, Any]]:
+    """Find living ties where trust is high but reliability lags behind."""
+    lim = max(1, min(int(limit), 50))
+    t_floor = float(min_trust)
+    r_cap = float(max_reliability)
+    rows = conn.execute(
+        """SELECT
+               a.id AS a_id,
+               a.name AS a_name,
+               b.id AS b_id,
+               b.name AS b_name,
+               ROUND(t.trust, 2) AS trust,
+               ROUND(t.reliability, 2) AS reliability,
+               ROUND(t.trust - t.reliability, 2) AS fragility_gap,
+               COALESCE(t.reason, 'unspecified') AS reason
+           FROM trust_scores t
+           JOIN agents a ON a.id = t.a_id
+           JOIN agents b ON b.id = t.b_id
+           WHERE a.alive = 1 AND b.alive = 1
+             AND t.trust >= ? AND t.reliability <= ?
+           ORDER BY fragility_gap DESC, t.trust DESC, a.id ASC
+           LIMIT ?""",
+        (t_floor, r_cap, lim),
+    ).fetchall()
+    return [
+        {
+            "a_id": int(r["a_id"]),
+            "a_name": str(r["a_name"]),
+            "b_id": int(r["b_id"]),
+            "b_name": str(r["b_name"]),
+            "trust": float(r["trust"]),
+            "reliability": float(r["reliability"]),
+            "fragility_gap": float(r["fragility_gap"]),
+            "reason": str(r["reason"]),
+        }
+        for r in rows
+    ]
