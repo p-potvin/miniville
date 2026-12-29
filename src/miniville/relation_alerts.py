@@ -76,6 +76,16 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
         """,
     )
 
+    latest_hardship = _safe_one(
+        conn,
+        """
+        SELECT kind, summary, amount_cents, day
+        FROM hardship_events
+        ORDER BY day DESC, id DESC
+        LIMIT 1
+        """,
+    )
+
     headlines: list[str] = []
     if hottest_grudge:
         headlines.append(
@@ -91,6 +101,8 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
         headlines.append(f"Word around town: {latest_gossip['summary']}")
     if latest_aid:
         headlines.append(f"Kindness: {latest_aid['summary']}")
+    if latest_hardship:
+        headlines.append(f"Hardship: {latest_hardship['summary']}")
 
     return {
         "hottest_grudge": hottest_grudge,
@@ -98,5 +110,6 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
         "top_alliance": top_alliance,
         "latest_gossip": latest_gossip,
         "latest_aid": latest_aid,
+        "latest_hardship": latest_hardship,
         "headlines": headlines,
     }
