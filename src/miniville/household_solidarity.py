@@ -79,3 +79,26 @@ def solidarity_summary(conn: sqlite3.Connection) -> dict[str, Any]:
         "most_strained": items[-1] if len(items) >= 2 else None,
         "households": items,
     }
+
+
+def household_wellbeing_snapshot(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:
+    """Combine top cohesive households with latest regional price & grid context."""
+    from . import outside_world
+    ranking = household_solidarity_ranking(conn, limit=max(1, min(int(limit), 20)))
+    ow = outside_world.latest_status(conn)
+    grid_status = None
+    try:
+        row = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if row:
+            grid_status = str(row["grid_status"])
+    except sqlite3.OperationalError:
+        pass
+    return {
+        "households": ranking,
+        "count": len(ranking),
+        "price_multiplier": float(ow["price_multiplier"]) if ow else 1.0,
+        "freight_status": str(ow["freight_status"]) if ow else None,
+        "grid_status": grid_status,
+    }
