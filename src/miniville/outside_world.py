@@ -192,14 +192,22 @@ def daily_outside_pulse(
     # Regional visitors depend on season + weather
     base_visitors = {"summer": 28, "spring": 18, "autumn": 20, "winter": 10}.get(season, 15)
     weather_mult = {0: 1.0, 1: 0.55, 2: 0.18}.get(severity, 1.0)
-    visitors = max(0, int(round((base_visitors + rng.randint(-4, 8)) * weather_mult)))
+    landmarks = 0
+    try:
+        row = conn.execute("SELECT COUNT(*) AS n FROM civic_projects WHERE status = 'completed'").fetchone()
+        if row:
+            landmarks = int(row['n'])
+    except sqlite3.OperationalError:
+        pass
+    visitor_bonus = min(12, landmarks * 2)
+    visitors = max(0, int(round((base_visitors + visitor_bonus + rng.randint(-4, 8)) * weather_mult)))
 
     # Population / living conditions pressure for future immigration
     living_pop = int(conn.execute("SELECT COUNT(*) AS n FROM agents WHERE alive = 1").fetchone()["n"])
     pop_factor = max(-0.4, min(0.4, (600 - living_pop) / 1000.0))
     supply_factor = (supply_index - 1.0) * 0.8
     migration_pressure = round(
-        max(-1.0, min(1.0, pop_factor + supply_factor + (visitors - 15) * 0.01)),
+        max(-1.0, min(1.0, pop_factor + supply_factor + (visitors - 15) * 0.01 + min(0.20, landmarks * 0.04))),
         3,
     )
 

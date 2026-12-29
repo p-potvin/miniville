@@ -46,7 +46,16 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
         em = resilience["recent_emergencies"][0]
         headlines.append(f"Emergency Desk: {em['summary']}.")
 
+    landmarks_completed = 0
+    try:
+        row = conn.execute("SELECT COUNT(*) AS n FROM civic_projects WHERE status = 'completed'").fetchone()
+        if row:
+            landmarks_completed = int(row["n"])
+    except sqlite3.OperationalError:
+        pass
+
     return {
+        "landmarks_completed": landmarks_completed,
         "headlines": headlines,
         "regional_latest": ow_latest,
         "regional_days": len(ow_hist),
