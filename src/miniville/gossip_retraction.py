@@ -66,10 +66,24 @@ def daily_rumor_pushback(conn: sqlite3.Connection, day: int) -> dict[str, Any]:
             conn, src_id, sub_id, day,
             trust_delta=1.5, grudge_delta=-1.0, reason="rumor_pushback",
         )
+        trust_ledger.adjust_trust(
+            conn, sub_id, def_id, day,
+            trust_delta=2.0, reliability_delta=1.5, reason="rumor_defender",
+        )
+        summary = f"{defender['name']} defended {row['subject_name']} against a rumor from {row['source_name']}."
+        try:
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 2, 1.5, ?)""",
+                (day, sub_id, def_id, summary),
+            )
+        except Exception:
+            pass
         emit(
             conn, day * TICKS_PER_DAY, "rumor_pushback",
             a=def_id, b=sub_id, importance=NOTABLE,
-            summary=f"{defender['name']} defended {row['subject_name']} against a rumor from {row['source_name']}.",
+            summary=summary,
         )
         pushbacks += 1
 
