@@ -197,8 +197,24 @@ def boycotts(conn: sqlite3.Connection, tick: int, seed: str) -> list[dict]:
                    until_day,reason) VALUES(?,?,?,?,?)""",
             (g["gid"], angry["place_id"], day, day + BOYCOTT_DAYS,
              f"a grievance against someone who works there"))
+        boycott_text = f"{g['gname']} is boycotting {angry['place_name']}"
+        trust_ledger.adjust_trust(
+            conn, int(angry["a_id"]), int(angry["b_id"]), day,
+            trust_delta=-6.0, grudge_delta=6.0, reason="boycott",
+        )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'negative', ?, -2.5, ?)""",
+                (day, int(angry["a_id"]), int(angry["b_id"]), int(g["members"]), boycott_text),
+            )
+        except Exception:
+            pass
         emit(conn, tick, "town_event", place_id=angry["place_id"], importance=MAJOR,
-             text=f"{g['gname']} is boycotting {angry['place_name']}",
+             text=boycott_text,
              tag="boycott", group=g["gname"], until_day=day + BOYCOTT_DAYS)
         started.append({"group": g["gname"], "venue": angry["place_name"]})
     return started
