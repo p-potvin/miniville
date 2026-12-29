@@ -272,6 +272,17 @@ def _cosign_distressed_loans(
             """,
             (day, gid, borrower_id, lender_id, loan_id, pay, summary),
         )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 2, 2.0, ?)""",
+                (day, borrower_id, gid, summary),
+            )
+        except Exception:
+            pass
         remember(
             conn, borrower_id, tick, text=summary,
             kind="civic_guarantee", importance=3,
@@ -384,6 +395,17 @@ def _post_feud_peace_bonds(
             """,
             (day, mid, pair[0], pair[1], PEACE_BOND_CENTS, summary),
         )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 2, 2.5, ?)""",
+                (day, pair[0], mid, summary),
+            )
+        except Exception:
+            pass
         emit(
             conn, tick, "town_event", a=mid, b=a_id,
             importance=NOTABLE, text=f"Peace bond posted: {summary}.",
