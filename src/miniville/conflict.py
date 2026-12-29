@@ -118,9 +118,23 @@ def slanders(conn: sqlite3.Connection, tick: int, seed: str) -> int:
         trust_ledger.adjust_trust(conn, target, speaker, day,
                                   trust_delta=-8.0, reliability_delta=-4.0,
                                   grudge_delta=6.0 + min(4.0, bite), reason="slander")
+        slander_text = (
+            f"{by.get(speaker, 'someone')} has been telling people about "
+            f"{by.get(target, 'someone')}"
+        )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'negative', ?, -3.0, ?)""",
+                (day, speaker, target, max(1, min(10, reach // 10 + 1)), slander_text),
+            )
+        except Exception:
+            pass
         emit(conn, tick, "town_event", a=speaker, b=target, importance=MAJOR,
-             text=f"{by.get(speaker, 'someone')} has been telling people about "
-                  f"{by.get(target, 'someone')}", tag="slander",
+             text=slander_text, tag="slander",
              bite=bite, reach=reach)
         told += 1
     return told
