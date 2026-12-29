@@ -7,8 +7,8 @@ Last updated: Mon, 28 Dec 2026 20:34
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v3.42` — factored `gossip_items` sentiment tilt into `civic_reputation.py`, added `utilities` brownout readiness alerts to `fire_brigade.py`, surfaced `gossip_buzz` in `gazette_brief.py`, and added integration tests.
-- **Test baseline:** `557 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v3.46` — added `src/miniville/hardship_events.py` (supply-shock price-squeeze panic grumbling, severe-weather/brownout feud flare-ups, conserved `$25.00` neighbor pantry splits), wired into `engine.py`, `newspaper.py` `SECTIONS`, `gazette_brief.py`, `GET /api/hardships/status`, `hardship-status` CLI, and integration tests.
+- **Test baseline:** `559 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
@@ -27,6 +27,8 @@ Last updated: Mon, 28 Dec 2026 20:34
 - **API file path:** FastAPI routes live in `src/miniville/ui/server.py` (there is **no** `src/miniville/api.py`).
 - **SQLite numeric literals:** Never use Python underscores (`100_000`) inside raw SQL strings — SQLite throws `OperationalError: unrecognized token`.
 - **`marital_status` values:** Dataset uses `married_present`, `never_married`, `divorced`, `widowed`, `separated` (never `married`).
+- **`events.emit()` reserved `kind` kwarg:** Don't pass `kind=` as an extra data field (it collides with the 3rd positional `kind='town_event'` parameter); use `hardship_kind=` or similar.
+- **RNG import path:** `from .rng import rng_for` (there is no `miniville.util`).
 - **Existing `civic_projects.py` & `civic_guarantees.py`:** Already exist; don't overwrite them.
 - **No git worktrees; dev happens on `autodev`.**
 - **Two agents share this repo:** Check `docs/AGENT_SYNC.md` when syncing across workstation and cloud environments.
@@ -44,6 +46,7 @@ Goal: **Connect everything together so Miniville runs as close as possible to a 
 
 ## Immediate Resume Queue
 
+- **Operator priority (Mon, 28 Dec 2026):** Lean into **more hardships, friction, crises, and observer drama** (supply squeezes, brownouts, storms, feuds, scandals, crime pressure, mutual-aid heroism) — more engaging to watch than routine workdays.
 - **Next candidates:**
   - Wire `civic_guarantees` standing/trust endorsements into `politics.py` elections and `newspaper.py` / `tv.py` front-page headlines.
   - Connect `crime.py` hardship offenses and `courts.py` restitution rulings with `household_solidarity` and `trust_scores`.

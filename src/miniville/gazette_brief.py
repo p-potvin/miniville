@@ -63,6 +63,24 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
     except Exception:
         pass
 
+    hardship_pulse = None
+    try:
+        from . import hardship_events
+        hp = hardship_events.hardship_status(conn, limit=3)
+        if hp["total"]:
+            hardship_pulse = {
+                "total": hp["total"],
+                "price_squeezes": hp["price_squeezes"],
+                "feud_flareups": hp["feud_flareups"],
+                "pantry_splits": hp["pantry_splits"],
+                "total_shared_cents": hp["total_shared_cents"],
+                "latest": hp["recent"][0] if hp["recent"] else None,
+            }
+            if hp["recent"]:
+                headlines.append(f"Hardship Desk: {hp['recent'][0]['summary']}.")
+    except Exception:
+        pass
+
     gossip_buzz = None
     try:
         from . import gossip_pulse
@@ -73,6 +91,7 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
         pass
 
     return {
+        "hardship_pulse": hardship_pulse,
         "gossip_buzz": gossip_buzz,
         "top_household": top_household,
         "landmarks_completed": landmarks_completed,

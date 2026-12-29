@@ -2338,6 +2338,23 @@ def cmd_civic_resilience(args) -> int:
     return 0
 
 
+def cmd_hardship_status(args) -> int:
+    from . import hardship_events
+    conn = dbmod.connect(args.db)
+    status = hardship_events.hardship_status(conn, limit=args.limit)
+    print(
+        f"Hardship Events: total={status['total']} "
+        f"price_squeezes={status['price_squeezes']} "
+        f"feud_flareups={status['feud_flareups']} "
+        f"pantry_splits={status['pantry_splits']} "
+        f"shared=${status['total_shared_cents'] / 100:.2f}"
+    )
+    for r in status["recent"]:
+        amt = f" (${r['amount_cents'] / 100:.2f})" if r["amount_cents"] else ""
+        print(f"  - Day {r['day']:>3} [{r['kind']:<13}]{amt} {r['summary']}")
+    return 0
+
+
 def cmd_outside_world(args) -> int:
     from . import outside_world
     conn = dbmod.connect(args.db)
@@ -3009,6 +3026,9 @@ def main(argv=None) -> int:
     pr_iso.add_argument("--limit", type=int, default=15)
     pr_iso.add_argument("--min-trust", type=float, default=55.0)
     pr_iso.set_defaults(fn=cmd_relation_isolated)
+    phs = sub.add_parser("hardship-status", help="Show compound hardship events, flare-ups, and pantry splits")
+    phs.add_argument("--limit", type=int, default=15)
+    phs.set_defaults(fn=cmd_hardship_status)
     pgb = sub.add_parser("gazette-brief", help="Show unified civic, resilience, and regional press brief")
     pgb.add_argument("--limit", type=int, default=5)
     pgb.set_defaults(fn=cmd_gazette_brief)
