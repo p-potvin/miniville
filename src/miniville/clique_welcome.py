@@ -67,10 +67,22 @@ def daily_clique_inductions(conn: sqlite3.Connection, day: int) -> dict[str, Any
             (cid, aid),
         )
         conn.execute("UPDATE social_cliques SET size = size + 1 WHERE id = ?", (cid,))
+        summary = f"{row['agent_name']} joined {row['clique_name']} ({row['sponsors']} sponsors)."
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, clique_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, ?, 'positive', ?, 1.0, ?)""",
+                (int(day), aid, aid, cid, int(row["sponsors"]), summary),
+            )
+        except Exception:
+            pass
         emit(
             conn, day * TICKS_PER_DAY, "clique_induction",
             a=aid, importance=NOTABLE, clique_id=cid,
-            summary=f"{row['agent_name']} joined {row['clique_name']} ({row['sponsors']} sponsors).",
+            summary=summary,
         )
         seen_agents.add(aid)
         inducted += 1
