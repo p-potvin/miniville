@@ -67,6 +67,17 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
         """,
     )
 
+    default_counts = _safe_map(
+        conn,
+        """
+        SELECT borrower_id, COUNT(*) AS n
+        FROM loans
+        WHERE status = 'defaulted'
+        GROUP BY borrower_id
+        LIMIT 60
+        """,
+    )
+
     candidate_ids = list(set(trust_counts) | set(truce_counts) | set(aid_counts) | set(pantry_counts))
     if not candidate_ids:
         return []
@@ -84,7 +95,12 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
         truces = int(truce_counts.get(aid, 0))
         aid_given = int(aid_counts.get(aid, 0))
         pantry_given = int(pantry_counts.get(aid, 0))
-        score = round(trusted_by * 2.0 + truces * 4.0 + aid_given * 3.5 + pantry_given * 4.0, 1)
+        loan_defaults = int(default_counts.get(aid, 0))
+        penalty = min(9.0, loan_defaults * 3.0)
+        score = round(
+            max(0.0, trusted_by * 2.0 + truces * 4.0 + aid_given * 3.5 + pantry_given * 4.0 - penalty),
+            1,
+        )
         ranked.append({
             "agent_id": aid,
             "name": str(ag["name"]),
@@ -93,6 +109,7 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
             "truces_mediated": truces,
             "aid_given_count": aid_given,
             "pantry_splits_given": pantry_given,
+            "loan_defaults": loan_defaults,
             "social_capital": score,
         })
 
