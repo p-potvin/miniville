@@ -14,8 +14,20 @@ def feud_hotspots(
     """Rank living resident pairs by escalating grudge pressure and mutual rivalry."""
     lim = max(1, min(int(limit), 50))
     floor = max(1.0, float(min_grudge))
+    has_hardship = bool(
+        conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='hardship_events'"
+        ).fetchone()
+    )
+    hs_expr = (
+        "CASE WHEN EXISTS (SELECT 1 FROM hardship_events h "
+        "WHERE h.kind = 'feud_flareup' AND ((h.a_id = t.a_id AND h.b_id = t.b_id) "
+        "OR (h.a_id = t.b_id AND h.b_id = t.a_id))) THEN 1 ELSE 0 END"
+        if has_hardship
+        else "0"
+    )
     rows = conn.execute(
-        """SELECT
+        f"""SELECT
                a.id AS a_id,
                a.name AS a_name,
                b.id AS b_id,
@@ -24,7 +36,9 @@ def feud_hotspots(
                ROUND(t.grudge, 2) AS grudge,
                ROUND(COALESCE(rev.grudge, 0.0), 2) AS reverse_grudge,
                CASE WHEN COALESCE(rev.grudge, 0.0) >= ? THEN 1 ELSE 0 END AS mutual_feud,
-               ROUND(t.grudge + COALESCE(rev.grudge, 0.0) - 0.25 * MAX(0.0, t.trust - 50.0), 2) AS heat_score,
+               {hs_expr} AS hardship_linked,
+               ROUND(t.grudge + COALESCE(rev.grudge, 0.0) - 0.25 * MAX(0.0, t.trust - 50.0)
+                     + 5.0 * ({hs_expr}), 2) AS heat_score,
                COALESCE(t.reason, 'unspecified') AS reason
            FROM trust_scores t
            JOIN agents a ON a.id = t.a_id
@@ -45,6 +59,7 @@ def feud_hotspots(
             "grudge": float(r["grudge"]),
             "reverse_grudge": float(r["reverse_grudge"]),
             "mutual_feud": bool(r["mutual_feud"]),
+            "hardship_linked": bool(r["hardship_linked"]),
             "heat_score": float(r["heat_score"]),
             "reason": str(r["reason"]),
         }
