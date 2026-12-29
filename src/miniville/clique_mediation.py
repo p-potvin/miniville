@@ -60,6 +60,14 @@ def daily_broker_mediation(conn: sqlite3.Connection, day: int) -> dict[str, Any]
         conn, a_id, b_id, day,
         trust_delta=TRUST_LIFT, grudge_delta=GRUDGE_DROP, reason="broker_mediation",
     )
+    broker_id = int(broker["agent_id"])
+    for party in (a_id, b_id):
+        if party != broker_id:
+            trust_ledger.adjust_trust(
+                conn, party, broker_id, day,
+                trust_delta=1.5, reliability_delta=1.0,
+                reason="clique_broker_mediation",
+            )
     summary = f"{broker['name']} cooled cross-clique tension between {edge['a_name']} and {edge['b_name']}."
     emit(
         conn, day * TICKS_PER_DAY, "broker_mediation",

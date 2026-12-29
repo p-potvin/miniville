@@ -54,7 +54,17 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
     except sqlite3.OperationalError:
         pass
 
+    top_household = None
+    try:
+        from . import household_solidarity
+        hh = household_solidarity.household_solidarity_ranking(conn, limit=1)
+        if hh:
+            top_household = hh[0]
+    except Exception:
+        pass
+
     return {
+        "top_household": top_household,
         "landmarks_completed": landmarks_completed,
         "headlines": headlines,
         "regional_latest": ow_latest,
