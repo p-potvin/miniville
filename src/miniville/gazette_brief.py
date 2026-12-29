@@ -63,7 +63,17 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
     except Exception:
         pass
 
+    gossip_buzz = None
+    try:
+        from . import gossip_pulse
+        pulse = gossip_pulse.gossip_reputation_pulse(conn, limit=1)
+        if pulse:
+            gossip_buzz = pulse[0]
+    except Exception:
+        pass
+
     return {
+        "gossip_buzz": gossip_buzz,
         "top_household": top_household,
         "landmarks_completed": landmarks_completed,
         "headlines": headlines,
