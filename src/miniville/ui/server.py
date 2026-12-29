@@ -1558,6 +1558,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
         finally:
             c.close()
 
+    @app.get("/api/radio/bulletin")
+    def radio_bulletin_view():
+        c = conn()
+        try:
+            from .. import radio
+            return radio.build_radio_civic_bulletin(c)
+        finally:
+            c.close()
+
     @app.get("/api/gazette/civic-brief")
     def gazette_civic_brief_view(limit: int = Query(5, le=20)):
         c = conn()
