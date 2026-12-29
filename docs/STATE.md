@@ -2,13 +2,13 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Tue, 29 Dec 2026 07:31
+Last updated: Tue, 29 Dec 2026 08:09
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v3.94` — 4 distinct features batch: weather/brownout crisis exposure in `household_solidarity.py`, bounded peer `trust_ledger` ripple on clique exit (`clique_defection.py`), breaking `CRISIS PULSE` alert on TV ticker (`tv.py`), and `crisis-pulse` CLI subcommand (`cli.py`).
-- **Test baseline:** `581 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v3.98` — 4 distinct features batch: bilateral household peace talks + crisis deferral (`household_mediation.py`), positive gossip credit for clique brokers (`clique_mediation.py`), radio `Crisis Advisory` (`radio.py`), and `gazette_brief.py` `crisis_pulse` + `Crisis Desk:` headline.
+- **Test baseline:** `585 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
