@@ -29,6 +29,12 @@ def social_health_metrics(conn: sqlite3.Connection) -> dict[str, Any]:
     intro_rows = int(_safe_scalar(conn, "SELECT COUNT(*) FROM social_introductions", default=0))
     truce_rows = int(_safe_scalar(conn, "SELECT COUNT(*) FROM reconciliation_truces", default=0))
     aid_rows = int(_safe_scalar(conn, "SELECT COUNT(*) FROM mutual_aid_events", default=0))
+    hardship_rows = int(_safe_scalar(conn, "SELECT COUNT(*) FROM hardship_events", default=0))
+    hardship_shared_cents = int(_safe_scalar(conn, "SELECT COALESCE(SUM(amount_cents), 0) FROM hardship_events", default=0))
+    latest_hday = _safe_scalar(conn, "SELECT MAX(day) FROM hardship_events", default=None)
+    hardship_7d = int(_safe_scalar(
+        conn, "SELECT COUNT(*) FROM hardship_events WHERE day > ?", (int(latest_hday) - 7,), default=0
+    )) if latest_hday is not None else 0
 
     avg_trust = round(float(_safe_scalar(conn, "SELECT AVG(trust) FROM trust_scores", default=50.0)), 2)
     avg_rel = round(float(_safe_scalar(conn, "SELECT AVG(reliability) FROM trust_scores", default=50.0)), 2)
@@ -73,6 +79,8 @@ def social_health_metrics(conn: sqlite3.Connection) -> dict[str, Any]:
         "clique_count": clique_count,
         "clique_coverage": clique_coverage,
         "cohesion_score": cohesion_score,
+        "hardship_events_7d": hardship_7d,
+        "hardship_shared_cents": hardship_shared_cents,
         "table_rows": {
             "relationships": rel_rows,
             "trust_scores": trust_rows,
@@ -80,5 +88,6 @@ def social_health_metrics(conn: sqlite3.Connection) -> dict[str, Any]:
             "gossip_items": gossip_rows,
             "reconciliation_truces": truce_rows,
             "mutual_aid_events": aid_rows,
+            "hardship_events": hardship_rows,
         },
     }
