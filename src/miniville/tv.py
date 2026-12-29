@@ -960,6 +960,23 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
             "time": f"Day {int(latest_hs['day']) + 1}",
         })
 
+    # Low clique morale alert (v3.77)
+    try:
+        from . import clique_morale
+        circles = clique_morale.clique_morale_snapshot(conn, limit=10)
+        if circles:
+            lowest = min(circles, key=lambda c: c["morale_score"])
+            if float(lowest["morale_score"]) < 55.0:
+                items.append({
+                    "badge": "🟠 CIRCLE MORALE",
+                    "text": f"{lowest['name']} strained at {lowest['morale_score']}/100 (stress {lowest['avg_stress']})",
+                    "agent_id": None,
+                    "place_id": None,
+                    "kind": "clique_morale",
+                })
+    except Exception:
+        pass
+
     # Unified civic, resilience & outside-world brief headlines (v3.12)
     try:
         from . import gazette_brief

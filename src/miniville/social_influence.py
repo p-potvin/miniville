@@ -55,7 +55,19 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
         """,
     )
 
-    candidate_ids = list(set(trust_counts) | set(truce_counts) | set(aid_counts))
+    pantry_counts = _safe_map(
+        conn,
+        """
+        SELECT a_id, COUNT(*) AS n
+        FROM hardship_events
+        WHERE kind = 'pantry_split' AND a_id IS NOT NULL
+        GROUP BY a_id
+        ORDER BY n DESC
+        LIMIT 60
+        """,
+    )
+
+    candidate_ids = list(set(trust_counts) | set(truce_counts) | set(aid_counts) | set(pantry_counts))
     if not candidate_ids:
         return []
 
@@ -71,7 +83,8 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
         trusted_by = int(trust_counts.get(aid, 0))
         truces = int(truce_counts.get(aid, 0))
         aid_given = int(aid_counts.get(aid, 0))
-        score = round(trusted_by * 2.0 + truces * 4.0 + aid_given * 3.5, 1)
+        pantry_given = int(pantry_counts.get(aid, 0))
+        score = round(trusted_by * 2.0 + truces * 4.0 + aid_given * 3.5 + pantry_given * 4.0, 1)
         ranked.append({
             "agent_id": aid,
             "name": str(ag["name"]),
@@ -79,6 +92,7 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
             "trusted_by_count": trusted_by,
             "truces_mediated": truces,
             "aid_given_count": aid_given,
+            "pantry_splits_given": pantry_given,
             "social_capital": score,
         })
 
