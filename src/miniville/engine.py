@@ -24,6 +24,7 @@ from . import (
     gossip,
     civic_guarantees,
     civic_resilience,
+    hardship_events,
     outside_world,
     reconciliation,
     household_ties,
@@ -240,6 +241,7 @@ def _day_start(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
     stats["civic_guarantees"] = civic_guarantees.daily_civic_guarantees(conn, day_of(tick), tick, seed)
     stats["outside_world"] = outside_world.daily_outside_pulse(conn, day_of(tick), tick, seed)
     stats["civic_resilience"] = civic_resilience.daily_resilience_tick(conn, day_of(tick), tick, seed)
+    stats["hardship_events"] = hardship_events.daily_hardship_events(conn, day_of(tick), tick, seed)
     stats["household_alliances"] = household_ties.recompute_alliances(conn, day_of(tick), seed)
     stats["reputation_bridge"] = reputation_bridge.daily_reputation_sync(conn, day_of(tick), seed)
     stats["mutual_aid"] = neighbor_aid.daily_mutual_aid(conn, day_of(tick), seed)
