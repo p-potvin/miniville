@@ -144,8 +144,22 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
         if row:
             projects_sponsored = int(row["n"])
 
+    gossip_tilt = 0.0
+    if _table_exists(conn, "gossip_items"):
+        row = conn.execute(
+            """SELECT
+                 COALESCE(SUM(CASE WHEN sentiment = 'positive' THEN 1 ELSE 0 END), 0) AS pos,
+                 COALESCE(SUM(CASE WHEN sentiment = 'negative' THEN 1 ELSE 0 END), 0) AS neg
+               FROM gossip_items
+               WHERE subject_id = ? AND day >= ?""",
+            (aid, cutoff),
+        ).fetchone()
+        if row:
+            gossip_tilt = max(-0.30, min(0.30, (int(row["pos"]) - int(row["neg"])) * 0.08))
+
     raw_bonus = (
-        projects_sponsored * 0.35
+        gossip_tilt
+        +         projects_sponsored * 0.35
         +         broadcasts_hosted * 0.15
         +         cases_presided * 0.20
         +         reliefs_organized * 0.45
@@ -168,6 +182,7 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
         "cases_presided": cases_presided,
         "broadcasts_hosted": broadcasts_hosted,
         "projects_sponsored": projects_sponsored,
+        "gossip_tilt": round(gossip_tilt, 3),
         "civic_bonus": civic_bonus,
     }
 
