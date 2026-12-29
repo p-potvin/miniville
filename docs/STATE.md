@@ -2,13 +2,13 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Tue, 29 Dec 2026 01:15
+Last updated: Tue, 29 Dec 2026 02:35
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v3.66` — added `hardship_spike` emergency trigger & `hardship_events_7d` readout to `civic_resilience.py`, routed `loan_default`, `hardship_feud_hearing`, and `hardship_wave` in `newspaper.py` `SECTIONS`, and added integration tests.
-- **Test baseline:** `566 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v3.70` — folded `stress` & `gossip_items` polarity into `clique_morale.py`, added `hardship_flareups_7d` & `escalated` flag to `clique_rivalry_summary`, surfaced low `morale_alert` in `gazette_brief.py`, and added integration tests.
+- **Test baseline:** `567 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 

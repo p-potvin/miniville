@@ -24,7 +24,8 @@ def clique_morale_snapshot(conn: sqlite3.Connection, limit: int = 15) -> list[di
             SELECT sc.id AS clique_id,
                    sc.name,
                    sc.size,
-                   COALESCE(AVG(s.social), 50.0) AS avg_social
+                   COALESCE(AVG(s.social), 50.0) AS avg_social,
+                   COALESCE(AVG(s.stress), 25.0) AS avg_stress
             FROM social_cliques sc
             LEFT JOIN clique_members cm ON cm.clique_id = sc.id
             LEFT JOIN agent_state s ON s.agent_id = cm.agent_id
@@ -56,10 +57,33 @@ def clique_morale_snapshot(conn: sqlite3.Connection, limit: int = 15) -> list[di
         except sqlite3.OperationalError:
             pass
 
+        gossip_net = 0
+        try:
+            grow = conn.execute(
+                """
+                SELECT
+                    COALESCE(SUM(CASE WHEN sentiment = 'positive' THEN 1 ELSE 0 END), 0) AS pos,
+                    COALESCE(SUM(CASE WHEN sentiment = 'negative' THEN 1 ELSE 0 END), 0) AS neg
+                FROM gossip_items
+                WHERE clique_id = ?
+                """,
+                (cid,),
+            ).fetchone()
+            if grow:
+                gossip_net = int(grow["pos"]) - int(grow["neg"])
+        except sqlite3.OperationalError:
+            pass
+
         avg_trust = round(float(trow["avg_trust"]) if trow and trow["avg_trust"] is not None else 50.0, 1)
         avg_grudge = round(float(trow["avg_grudge"]) if trow and trow["avg_grudge"] is not None else 0.0, 1)
         avg_social = round(float(row["avg_social"] or 50.0), 1)
-        morale = round(max(0.0, min(100.0, (avg_trust * 0.5) + (avg_social * 0.5) - (avg_grudge * 0.8))), 1)
+        avg_stress = round(float(row["avg_stress"] or 25.0), 1)
+        stress_pen = max(0.0, avg_stress - 40.0) * 0.25
+        gossip_adj = max(-10.0, min(6.0, gossip_net * (1.5 if gossip_net >= 0 else 2.5)))
+        morale = round(
+            max(0.0, min(100.0, (avg_trust * 0.5) + (avg_social * 0.5) - (avg_grudge * 0.8) - stress_pen + gossip_adj)),
+            1,
+        )
         out.append({
             "clique_id": cid,
             "name": str(row["name"]),
@@ -67,6 +91,8 @@ def clique_morale_snapshot(conn: sqlite3.Connection, limit: int = 15) -> list[di
             "avg_trust": avg_trust,
             "avg_grudge": avg_grudge,
             "avg_social": avg_social,
+            "avg_stress": avg_stress,
+            "gossip_net": gossip_net,
             "morale_score": morale,
         })
 
