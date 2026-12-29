@@ -187,6 +187,25 @@ def due(conn: sqlite3.Connection, tick: int,
     return run_brigade_drills(conn, tick, seed)
 
 
+def brownout_alert_district(conn: sqlite3.Connection, day: int | None = None) -> tuple[str | None, str | None]:
+    """Return (grid_status, outage_district) from utility_days for brigade readiness."""
+    try:
+        if day is not None:
+            row = conn.execute(
+                "SELECT grid_status, outage_district FROM utility_days WHERE day = ? LIMIT 1",
+                (int(day),),
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT grid_status, outage_district FROM utility_days ORDER BY day DESC LIMIT 1"
+            ).fetchone()
+        if row:
+            return str(row["grid_status"]), (str(row["outage_district"]) if row["outage_district"] else None)
+    except sqlite3.OperationalError:
+        pass
+    return None, None
+
+
 def brigade_summary(conn: sqlite3.Connection) -> dict[str, Any]:
     ensure_brigade(conn, int(get_meta(conn, "tick", "0") or 0),
                    get_meta(conn, "seed", "miniville") or "miniville")
@@ -200,10 +219,13 @@ def brigade_summary(conn: sqlite3.Connection) -> dict[str, Any]:
                     fb.drills_completed DESC, fb.agent_id ASC"""
     ).fetchall()
     items = [dict(r) for r in rows]
+    grid_status, alert_dist = brownout_alert_district(conn)
     return {
         "total_volunteers": len(items),
         "captains": sum(1 for x in items if x["role"] == "captain"),
         "total_drills": sum(int(x["drills_completed"] or 0) for x in items),
         "total_rebuilds": sum(int(x["rescues_count"] or 0) for x in items),
+        "latest_grid_status": grid_status,
+        "brownout_alert_district": alert_dist,
         "roster": items[:20],
     }
