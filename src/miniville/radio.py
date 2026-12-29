@@ -276,6 +276,20 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
                 )
     except Exception:
         pass
+    try:
+        brow = conn.execute(
+            """SELECT g.name AS group_name, p.name AS place_name
+               FROM boycotts b
+               JOIN groups g ON g.id = b.group_id
+               JOIN places p ON p.id = b.place_id
+               ORDER BY b.started_day DESC LIMIT 1"""
+        ).fetchone()
+        if brow:
+            lines.append(
+                f"Boycott Watch: {brow['group_name']} is boycotting {brow['place_name']}."
+            )
+    except Exception:
+        pass
     return {
         "station": "WMNV 94.3 FM",
         "bulletins": lines,
