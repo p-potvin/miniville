@@ -233,6 +233,13 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
     if res["recent_emergencies"]:
         e = res["recent_emergencies"][0]
         lines.append(f"Emergency Alert: {e['summary']}.")
+    try:
+        from . import hardship_events
+        hs = hardship_events.hardship_status(conn, limit=1)
+        if hs["recent"]:
+            lines.append(f"Hardship Watch: {hs['recent'][0]['summary']}.")
+    except Exception:
+        pass
     return {
         "station": "WMNV 94.3 FM",
         "bulletins": lines,

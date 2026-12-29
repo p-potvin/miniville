@@ -934,9 +934,31 @@ def _safe_top_asymmetry(conn: sqlite3.Connection) -> dict[str, Any] | None:
         return None
 
 
+def _safe_latest_hardship(conn: sqlite3.Connection) -> dict[str, Any] | None:
+    try:
+        from . import hardship_events
+        status = hardship_events.hardship_status(conn, limit=1)
+        return status["recent"][0] if status["recent"] else None
+    except Exception:
+        return None
+
+
 def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any]]:
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
+
+    # Breaking hardship, feud flare-up & pantry-split alert (v3.49)
+    latest_hs = _safe_latest_hardship(conn)
+    if latest_hs:
+        badge = "🤝 PANTRY SPLIT" if latest_hs["kind"] == "pantry_split" else "⚠️ HARDSHIP"
+        items.append({
+            "badge": badge,
+            "text": str(latest_hs["summary"]),
+            "agent_id": latest_hs.get("a_id"),
+            "place_id": None,
+            "kind": "hardship",
+            "time": f"Day {int(latest_hs['day']) + 1}",
+        })
 
     # Unified civic, resilience & outside-world brief headlines (v3.12)
     try:
