@@ -39,6 +39,24 @@ def clique_morale_snapshot(conn: sqlite3.Connection, limit: int = 15) -> list[di
     except sqlite3.OperationalError:
         return []
 
+    crisis_drag = 0.0
+    try:
+        urow = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if urow and urow["grid_status"] == "brownout":
+            crisis_drag += 4.0
+    except sqlite3.OperationalError:
+        pass
+    try:
+        wrow = conn.execute(
+            "SELECT severity FROM weather_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if wrow and wrow["severity"] is not None and int(wrow["severity"]) >= 2:
+            crisis_drag += 4.0
+    except sqlite3.OperationalError:
+        pass
+
     out: list[dict[str, Any]] = []
     for row in circles:
         cid = int(row["clique_id"])
@@ -81,7 +99,7 @@ def clique_morale_snapshot(conn: sqlite3.Connection, limit: int = 15) -> list[di
         stress_pen = max(0.0, avg_stress - 40.0) * 0.25
         gossip_adj = max(-10.0, min(6.0, gossip_net * (1.5 if gossip_net >= 0 else 2.5)))
         morale = round(
-            max(0.0, min(100.0, (avg_trust * 0.5) + (avg_social * 0.5) - (avg_grudge * 0.8) - stress_pen + gossip_adj)),
+            max(0.0, min(100.0, (avg_trust * 0.5) + (avg_social * 0.5) - (avg_grudge * 0.8) - stress_pen + gossip_adj - crisis_drag)),
             1,
         )
         out.append({
@@ -93,6 +111,7 @@ def clique_morale_snapshot(conn: sqlite3.Connection, limit: int = 15) -> list[di
             "avg_social": avg_social,
             "avg_stress": avg_stress,
             "gossip_net": gossip_net,
+            "crisis_drag": crisis_drag,
             "morale_score": morale,
         })
 
