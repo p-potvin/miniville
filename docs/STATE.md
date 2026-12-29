@@ -2,13 +2,13 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Tue, 29 Dec 2026 10:13
+Last updated: Tue, 29 Dec 2026 11:44
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v4.06` — 4 distinct features batch: positive gossip on mentorship graduation (`mentorship.py`), boycott trust scar & negative gossip (`conflict.py`), `CRIME PRESSURE` TV ticker alert (`tv.py`), and `crime_elevated` / `boycotts_active` in `/api/town/crisis-pulse`.
-- **Test baseline:** `592 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v4.10` — 4 distinct features batch: rumor defender trust reward & positive gossip (`gossip_retraction.py`), clique induction positive gossip (`clique_welcome.py`), crisis-doubled conserved alliance gifts (`household_gifts.py`), and `boycotts_active` / `crime_elevated` friction summary in `relation_digest.py`.
+- **Test baseline:** `596 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
