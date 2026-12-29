@@ -170,6 +170,41 @@ def _pick_scapegoat(
     return int(pick["id"]), str(pick["name"])
 
 
+
+def _primary_clique_id(conn: sqlite3.Connection, agent_id: int) -> int | None:
+    if not _table_exists(conn, "clique_members"):
+        return None
+    row = conn.execute(
+        "SELECT clique_id FROM clique_members WHERE agent_id = ? ORDER BY clique_id DESC LIMIT 1",
+        (agent_id,),
+    ).fetchone()
+    return int(row["clique_id"]) if row else None
+
+
+def _clique_peers(
+    conn: sqlite3.Connection,
+    clique_id: int | None,
+    exclude_ids: set[int],
+    limit: int = 3,
+) -> list[int]:
+    if clique_id is None or not _table_exists(conn, "clique_members"):
+        return []
+    placeholders = ",".join("?" for _ in exclude_ids) if exclude_ids else "0"
+    params: list[Any] = [clique_id, *exclude_ids, max(1, min(int(limit), 5))]
+    rows = conn.execute(
+        f"""
+        SELECT cm.agent_id
+        FROM clique_members cm
+        JOIN agents a ON a.id = cm.agent_id
+        WHERE cm.clique_id = ? AND a.alive = 1 AND cm.agent_id NOT IN ({placeholders})
+        ORDER BY cm.agent_id ASC
+        LIMIT ?
+        """,
+        params,
+    ).fetchall()
+    return [int(r["agent_id"]) for r in rows]
+
+
 def daily_hardship_events(
     conn: sqlite3.Connection,
     day: int,
@@ -223,13 +258,25 @@ def daily_hardship_events(
                 f"({triggers['squeeze_reason']}), blaming {subject_name}"
             )
             if goat:
+                clique_id = _primary_clique_id(conn, speaker_id)
+                peers = _clique_peers(conn, clique_id, {speaker_id, subject_id}, limit=3)
+                for peer_id in peers:
+                    trust_ledger.adjust_trust(
+                        conn,
+                        peer_id,
+                        subject_id,
+                        day,
+                        trust_delta=-1.0,
+                        grudge_delta=1.0,
+                        reason="hardship_gossip",
+                    )
                 conn.execute(
                     """
                     INSERT INTO gossip_items
                         (day, source_id, subject_id, clique_id, sentiment, reach_count, trust_delta, summary)
-                    VALUES (?, ?, ?, NULL, 'negative', 1, -2.0, ?)
+                    VALUES (?, ?, ?, ?, 'negative', ?, -2.0, ?)
                     """,
-                    (day, speaker_id, subject_id, summary[:200]),
+                    (day, speaker_id, subject_id, clique_id, 1 + len(peers), summary[:200]),
                 )
                 trust_ledger.adjust_trust(
                     conn,
@@ -363,6 +410,26 @@ def daily_hardship_events(
             )
             trust_ledger.adjust_trust(
                 conn, nid, gid, day, trust_delta=3.0, reliability_delta=1.5, reason="pantry_split"
+            )
+            p_clique_id = _primary_clique_id(conn, nid)
+            p_peers = _clique_peers(conn, p_clique_id, {gid, nid}, limit=3)
+            for peer_id in p_peers:
+                trust_ledger.adjust_trust(
+                    conn,
+                    peer_id,
+                    gid,
+                    day,
+                    trust_delta=1.0,
+                    reliability_delta=0.5,
+                    reason="pantry_praise",
+                )
+            conn.execute(
+                """
+                INSERT INTO gossip_items
+                    (day, source_id, subject_id, clique_id, sentiment, reach_count, trust_delta, summary)
+                VALUES (?, ?, ?, ?, 'positive', ?, 1.5, ?)
+                """,
+                (day, nid, gid, p_clique_id, 1 + len(p_peers), f"{gname} helped {nname} with groceries"[:200]),
             )
             summary = (
                 f"{gname} quietly split groceries (${PANTRY_TRANSFER_CENTS / 100:.2f}) "

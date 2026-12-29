@@ -127,17 +127,31 @@ def _pay(conn, cents: int, *, from_agent=None, to_agent=None,
 
 
 def effective_offend_prob(conn: sqlite3.Connection) -> float:
-    """Scale hardship offense chance modestly by regional supply/price strain."""
+    """Scale hardship offense chance by regional price strain and recent hardship events."""
+    mult = 1.0
     try:
         row = conn.execute(
             "SELECT price_multiplier FROM outside_world_log ORDER BY day DESC LIMIT 1"
         ).fetchone()
         if row and row["price_multiplier"] is not None:
             mult = max(1.0, min(1.30, float(row["price_multiplier"])))
-            return P_OFFEND * mult
     except sqlite3.OperationalError:
         pass
-    return P_OFFEND
+    try:
+        latest = conn.execute("SELECT MAX(day) AS d FROM hardship_events").fetchone()
+        if latest and latest["d"] is not None:
+            cutoff = int(latest["d"]) - 7
+            hrow = conn.execute(
+                "SELECT COUNT(*) AS n FROM hardship_events "
+                "WHERE kind IN ('price_squeeze', 'feud_flareup') AND day > ?",
+                (cutoff,),
+            ).fetchone()
+            recent_strain = int(hrow["n"] or 0) if hrow else 0
+            # +10% per recent squeeze/flare-up, capped at +30% extra hardship pressure
+            mult += min(0.30, 0.10 * recent_strain)
+    except sqlite3.OperationalError:
+        pass
+    return P_OFFEND * mult
 
 
 def daily_crime(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
