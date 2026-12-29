@@ -1014,6 +1014,22 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
     except Exception:
         pass
 
+    # Top gossip reputation buzz alert (v4.26)
+    try:
+        from . import gossip_pulse
+        pulse = gossip_pulse.gossip_reputation_pulse(conn, limit=1)
+        if pulse and int(pulse[0].get("total_reach") or 0) >= 3:
+            top = pulse[0]
+            items.append({
+                "badge": "💬 GOSSIP BUZZ",
+                "text": f"{top['name']} is {top['tone']} ({top['mentions']} mention(s), reach {top['total_reach']})",
+                "agent_id": int(top["agent_id"]),
+                "place_id": None,
+                "kind": "gossip_buzz",
+            })
+    except Exception:
+        pass
+
     # Breaking hardship, feud flare-up & pantry-split alert (v3.49)
     latest_hs = _safe_latest_hardship(conn)
     if latest_hs:
