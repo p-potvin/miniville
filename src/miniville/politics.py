@@ -279,7 +279,7 @@ def council(conn: sqlite3.Connection) -> list[dict]:
 
 def _votes_yes(motion_policy: str, direction: int, member: dict,
                median_wallet: int, town_unemployment: float,
-               support: float = 0.0) -> bool:
+               support: float = 0.0, hardship_bias: float = 0.0) -> bool:
     """How a councillor votes, given the district that sent them.
 
     One axis, and it falls out of the town's own books: rent and the business
@@ -306,7 +306,7 @@ def _votes_yes(motion_policy: str, direction: int, member: dict,
     else:
         return False
     lean = 1 if wants else -1
-    return lean + direction * support * press.OPINION_WEIGHT > 0
+    return lean + direction * support * press.OPINION_WEIGHT + hardship_bias > 0
 
 
 def consider_motion(conn: sqlite3.Connection, tick: int, seed: str) -> dict | None:
@@ -335,8 +335,18 @@ def consider_motion(conn: sqlite3.Connection, tick: int, seed: str) -> dict | No
     town_unemployment = max(0.0, (total - employed) / max(1, total))
     support = press.opinion(conn, name)
 
+    hardship_bias = 0.0
+    if name in ("min_wage", "dividend_share", "pension"):
+        try:
+            from . import civic_reputation
+            mood = civic_reputation.market_mood_context(conn)
+            if int(mood.get("hardship_strain_count", 0)) >= 2:
+                hardship_bias = 0.45 * direction
+        except Exception:
+            pass
+
     yes = [m for m in members
-           if _votes_yes(name, direction, m, median_wallet, town_unemployment, support)]
+           if _votes_yes(name, direction, m, median_wallet, town_unemployment, support, hardship_bias)]
     # the same council with the town indifferent: if the outcome differs, the
     # opinion the paper helped build is what carried (or killed) the motion
     without = [m for m in members
