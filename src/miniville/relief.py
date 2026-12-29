@@ -117,6 +117,17 @@ def _detect_trigger(conn: sqlite3.Connection, day: int, seed: str) -> tuple[str 
     except sqlite3.OperationalError:
         pass
 
+    try:
+        hrow = conn.execute(
+            "SELECT COUNT(*) AS n FROM hardship_events "
+            "WHERE kind IN ('price_squeeze', 'feud_flareup') AND day > ? AND day <= ?",
+            (day - 7, day),
+        ).fetchone()
+        if hrow and int(hrow["n"] or 0) >= 2 and gap >= EMERGENCY_COOLDOWN_DAYS:
+            return "hardship_wave", "Townwide"
+    except sqlite3.OperationalError:
+        pass
+
     if (last_day is None and day >= 7) or gap >= MUTUAL_AID_MIN_DAYS:
         due = gap >= MUTUAL_AID_MAX_DAYS or rng_for(seed, "relief_due", day).random() < 0.55
         if due:
