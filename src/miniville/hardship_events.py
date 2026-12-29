@@ -27,7 +27,7 @@ import sqlite3
 from typing import Any
 
 from . import events, gossip, memory, trust_hotspots, trust_ledger
-from .util import rng_for
+from .rng import rng_for
 
 PRICE_SQUEEZE_THRESHOLD = 1.12
 SQUEEZE_COOLDOWN_DAYS = 7
@@ -257,7 +257,7 @@ def daily_hardship_events(
                 importance=events.NOTABLE,
                 text=summary,
                 tag="hardship",
-                kind="price_squeeze",
+                hardship_kind="price_squeeze",
                 trigger=triggers["squeeze_reason"],
             )
             memory.remember(
@@ -305,7 +305,7 @@ def daily_hardship_events(
                 importance=events.NOTABLE,
                 text=summary,
                 tag="hardship_flareup",
-                kind="feud_flareup",
+                hardship_kind="feud_flareup",
                 trigger=triggers["severe_reason"],
             )
             memory.remember(
@@ -385,7 +385,7 @@ def daily_hardship_events(
                 importance=events.NOTABLE,
                 text=summary,
                 tag="pantry_split",
-                kind="pantry_split",
+                hardship_kind="pantry_split",
                 amount_cents=PANTRY_TRANSFER_CENTS,
             )
             memory.remember(
