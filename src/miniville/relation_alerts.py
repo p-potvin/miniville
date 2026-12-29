@@ -136,7 +136,21 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
             f"Boycott: {latest_boycott['group_name']} is boycotting {latest_boycott['place_name']}."
         )
 
+    top_gossip_buzz = None
+    try:
+        from . import gossip_pulse
+        pulse = gossip_pulse.gossip_reputation_pulse(conn, limit=1)
+        if pulse and pulse[0].get("tone") == "embattled" and int(pulse[0].get("total_reach") or 0) >= 3:
+            top_gossip_buzz = pulse[0]
+            headlines.append(
+                f"Buzz: {top_gossip_buzz['name']} is embattled "
+                f"({top_gossip_buzz['mentions']} mention(s), reach {top_gossip_buzz['total_reach']})."
+            )
+    except Exception:
+        pass
+
     return {
+        "top_gossip_buzz": top_gossip_buzz,
         "latest_boycott": latest_boycott,
         "hottest_grudge": hottest_grudge,
         "top_mediator": top_mediator,
