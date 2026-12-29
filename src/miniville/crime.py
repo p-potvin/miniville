@@ -46,11 +46,24 @@ def town_hall_id(conn: sqlite3.Connection) -> int | None:
     return row["id"] if row else None
 
 
+BROWNOUT_CATCH_PENALTY = 0.10
+CATCH_FLOOR = 0.08
+
+
 def catch_chance(conn: sqlite3.Connection) -> float:
     hall = town_hall_id(conn)
     staff = conn.execute("SELECT COUNT(*) n FROM jobs WHERE place_id=?",
                          (hall,)).fetchone()["n"] if hall else 0
-    return min(CATCH_MAX, CATCH_BASE + CATCH_PER_OFFICER * staff)
+    chance = min(CATCH_MAX, CATCH_BASE + CATCH_PER_OFFICER * staff)
+    try:
+        row = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if row and row["grid_status"] == "brownout":
+            chance = max(CATCH_FLOOR, chance - BROWNOUT_CATCH_PENALTY)
+    except sqlite3.OperationalError:
+        pass
+    return chance
 
 
 def _in_hardship(conn: sqlite3.Connection) -> list[sqlite3.Row]:
