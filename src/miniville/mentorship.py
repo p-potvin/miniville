@@ -423,6 +423,17 @@ def step_mentorships(conn: sqlite3.Connection, tick: int,
                      kind="reflection", importance=4)
             trust_ledger.adjust_trust(conn, aid, mid, day, trust_delta=6.0, reliability_delta=5.0, grudge_delta=-3.0, reason="mentorship_graduated")
             trust_ledger.adjust_trust(conn, mid, aid, day, trust_delta=5.0, reliability_delta=6.0, grudge_delta=-3.0, reason="mentorship_graduated")
+            try:
+                from . import gossip
+                gossip.ensure_gossip_schema(conn)
+                conn.execute(
+                    """INSERT INTO gossip_items
+                       (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                       VALUES (?, ?, ?, 'positive', 2, 2.0, ?)""",
+                    (day, aid, mid, f"{m['mentor_name']} trained {m['app_name']} in {craft}."),
+                )
+            except Exception:
+                pass
             graduated_n += 1
         else:
             conn.execute(
