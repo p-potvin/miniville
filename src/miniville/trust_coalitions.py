@@ -36,17 +36,40 @@ def shared_rival_coalitions(
            LIMIT ?""",
         (floor, floor, lim),
     ).fetchall()
-    return [
-        {
-            "a_id": int(r["a_id"]),
+    cday = None
+    try:
+        crow = conn.execute("SELECT MAX(day) AS d FROM social_cliques").fetchone()
+        if crow and crow["d"] is not None:
+            cday = int(crow["d"])
+    except sqlite3.OperationalError:
+        pass
+
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        aid, bid = int(r["a_id"]), int(r["b_id"])
+        same_clique = False
+        if cday is not None:
+            try:
+                hit = conn.execute(
+                    """SELECT 1 FROM clique_members ma
+                       JOIN clique_members mb ON mb.clique_id = ma.clique_id
+                       JOIN social_cliques sc ON sc.id = ma.clique_id AND sc.day = ?
+                       WHERE ma.agent_id = ? AND mb.agent_id = ? LIMIT 1""",
+                    (cday, aid, bid),
+                ).fetchone()
+                same_clique = hit is not None
+            except sqlite3.OperationalError:
+                pass
+        out.append({
+            "a_id": aid,
             "a_name": str(r["a_name"]),
-            "b_id": int(r["b_id"]),
+            "b_id": bid,
             "b_name": str(r["b_name"]),
             "target_id": int(r["target_id"]),
             "target_name": str(r["target_name"]),
             "a_grudge": float(r["a_grudge"]),
             "b_grudge": float(r["b_grudge"]),
             "combined_grudge": float(r["combined_grudge"]),
-        }
-        for r in rows
-    ]
+            "same_clique": same_clique,
+        })
+    return out
