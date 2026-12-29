@@ -947,6 +947,36 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
     """Build a 10-foot lower-third broadcast ticker with clickable items."""
     items: list[dict[str, Any]] = []
 
+    # Breaking grid brownout / severe weather crisis pulse (v3.93)
+    try:
+        urow = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        grid_status = str(urow["grid_status"]) if urow and urow["grid_status"] else "normal"
+    except sqlite3.OperationalError:
+        grid_status = "normal"
+    try:
+        wrow = conn.execute(
+            "SELECT condition, severity FROM weather_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        w_cond = str(wrow["condition"]) if wrow and wrow["condition"] else "clear"
+        w_sev = int(wrow["severity"]) if wrow and wrow["severity"] is not None else 0
+    except sqlite3.OperationalError:
+        w_cond, w_sev = "clear", 0
+    if grid_status == "brownout" or w_sev >= 2:
+        parts = []
+        if grid_status == "brownout":
+            parts.append("Power brownout (reduced police visibility)")
+        if w_sev >= 2:
+            parts.append(f"Severe {w_cond} (severity {w_sev})")
+        items.append({
+            "badge": "🔴 CRISIS PULSE",
+            "text": " · ".join(parts),
+            "agent_id": None,
+            "place_id": None,
+            "kind": "crisis_pulse",
+        })
+
     # Breaking hardship, feud flare-up & pantry-split alert (v3.49)
     latest_hs = _safe_latest_hardship(conn)
     if latest_hs:
