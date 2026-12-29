@@ -86,6 +86,15 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
         """,
     )
 
+    hottest_hotspot = None
+    try:
+        from . import trust_hotspots
+        spots = trust_hotspots.feud_hotspots(conn, limit=1)
+        if spots and (spots[0]["hardship_linked"] or spots[0]["mutual_feud"]):
+            hottest_hotspot = spots[0]
+    except Exception:
+        pass
+
     headlines: list[str] = []
     if hottest_grudge:
         headlines.append(
@@ -103,6 +112,12 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
         headlines.append(f"Kindness: {latest_aid['summary']}")
     if latest_hardship:
         headlines.append(f"Hardship: {latest_hardship['summary']}")
+    if hottest_hotspot:
+        tag = "hardship-fueled" if hottest_hotspot["hardship_linked"] else "mutual"
+        headlines.append(
+            f"Hotspot: {hottest_hotspot['a_name']} vs {hottest_hotspot['b_name']} "
+            f"({tag}, heat {hottest_hotspot['heat_score']:.1f})."
+        )
 
     return {
         "hottest_grudge": hottest_grudge,
@@ -111,5 +126,6 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
         "latest_gossip": latest_gossip,
         "latest_aid": latest_aid,
         "latest_hardship": latest_hardship,
+        "hottest_hotspot": hottest_hotspot,
         "headlines": headlines,
     }
