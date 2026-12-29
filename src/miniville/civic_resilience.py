@@ -153,6 +153,17 @@ def _detect_trigger(conn: sqlite3.Connection, day: int) -> tuple[str, str] | Non
     except sqlite3.OperationalError:
         pass
 
+    try:
+        hrow = conn.execute(
+            "SELECT COUNT(*) AS n FROM hardship_events "
+            "WHERE kind IN ('price_squeeze', 'feud_flareup') AND day > ? AND day <= ?",
+            (day - 7, day),
+        ).fetchone()
+        if hrow and int(hrow["n"] or 0) >= 2:
+            return "hardship_spike", "Townwide"
+    except sqlite3.OperationalError:
+        pass
+
     return None
 
 
