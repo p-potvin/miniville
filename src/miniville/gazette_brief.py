@@ -63,6 +63,21 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
     except Exception:
         pass
 
+    morale_alert = None
+    try:
+        from . import clique_morale
+        circles = clique_morale.clique_morale_snapshot(conn, limit=10)
+        if circles:
+            lowest = min(circles, key=lambda c: c["morale_score"])
+            if float(lowest["morale_score"]) < 55.0:
+                morale_alert = lowest
+                headlines.append(
+                    f"Circle Morale: {lowest['name']} strained at {lowest['morale_score']}/100 "
+                    f"(stress {lowest['avg_stress']}, gossip {lowest['gossip_net']:+d})."
+                )
+    except Exception:
+        pass
+
     hardship_pulse = None
     try:
         from . import hardship_events
@@ -91,6 +106,7 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
         pass
 
     return {
+        "morale_alert": morale_alert,
         "hardship_pulse": hardship_pulse,
         "gossip_buzz": gossip_buzz,
         "top_household": top_household,
