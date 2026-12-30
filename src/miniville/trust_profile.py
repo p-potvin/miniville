@@ -166,7 +166,24 @@ def resident_dossier(conn: sqlite3.Connection, agent_id: int, limit: int = 5) ->
         (agent_id, agent_id, agent_id, agent_id, agent_id, limit),
     )
 
+    mentorships = _safe_all(
+        conn,
+        """
+        SELECT m.craft, m.lessons, m.target_lessons, m.status,
+               CASE WHEN m.mentor_id = ? THEN 'mentor' ELSE 'apprentice' END AS role,
+               CASE WHEN m.mentor_id = ? THEN m.apprentice_id ELSE m.mentor_id END AS other_id,
+               a.name AS other_name
+        FROM mentorships m
+        JOIN agents a ON a.id = CASE WHEN m.mentor_id = ? THEN m.apprentice_id ELSE m.mentor_id END
+        WHERE m.mentor_id = ? OR m.apprentice_id = ?
+        ORDER BY m.status ASC, m.lessons DESC
+        LIMIT ?
+        """,
+        (agent_id, agent_id, agent_id, agent_id, agent_id, limit),
+    )
+
     return {
+        "mentorships": mentorships,
         "civic_guarantees": civic_history,
         "court_history": court_history,
         "agent": agent,

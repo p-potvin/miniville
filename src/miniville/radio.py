@@ -265,6 +265,17 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
     try:
+        from . import trust_reciprocity
+        br = trust_reciprocity.betrayal_risk_summary(conn, limit=5)
+        if br["secret_grudge_count"] >= 1 and br["top_risk"]:
+            top = br["top_risk"]
+            lines.append(
+                f"Trust Gap: {top['truster_name']} trusts {top['target_name']} "
+                f"(+{top['trust_gap']:.0f} gap) despite a secret grudge."
+            )
+    except Exception:
+        pass
+    try:
         from . import clique_morale
         circles = clique_morale.clique_morale_snapshot(conn, limit=10)
         if circles:
