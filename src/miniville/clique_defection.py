@@ -73,10 +73,23 @@ def daily_clique_exits(conn: sqlite3.Connection, day: int) -> dict[str, Any]:
                 )
         except Exception:
             pass
+        summary = f"{name} left {cname} after clashing with {row['hostile_peers']} members."
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            src_id = int(peers[0]["agent_id"]) if peers else aid
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, clique_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, ?, 'negative', 2, -1.5, ?)""",
+                (day, src_id, aid, cid, summary),
+            )
+        except Exception:
+            pass
         emit(
             conn, day * TICKS_PER_DAY, "clique_exit",
             a=aid, importance=NOTABLE, clique_id=cid,
-            summary=f"{name} left {cname} after clashing with {row['hostile_peers']} members.",
+            summary=summary,
         )
         exits += 1
 
