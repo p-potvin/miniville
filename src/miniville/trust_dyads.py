@@ -52,3 +52,17 @@ def top_mutual_dyads(conn: sqlite3.Connection, *, limit: int = 10) -> dict[str, 
         "strongest_bonds": _fmt(bond_rows),
         "hottest_rivalries": _fmt(rival_rows),
     }
+
+
+def dyads_summary(conn: sqlite3.Connection, *, limit: int = 10) -> dict[str, Any]:
+    """Summarize strongest mutual bonds and active mutual rivalries."""
+    dyads = top_mutual_dyads(conn, limit=limit)
+    active_rivals = [r for r in dyads["hottest_rivalries"] if float(r.get("mutual_grudge") or 0.0) > 0.0]
+    return {
+        "top_bond": dyads["strongest_bonds"][0] if dyads["strongest_bonds"] else None,
+        "hottest_rivalry": active_rivals[0] if active_rivals else None,
+        "bond_count": len(dyads["strongest_bonds"]),
+        "rivalry_count": len(active_rivals),
+        "strongest_bonds": dyads["strongest_bonds"],
+        "hottest_rivalries": active_rivals,
+    }
