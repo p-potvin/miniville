@@ -1,4 +1,4 @@
-"""Emergent Relation Storylines & Read-Only Digest (v1.17).
+"""Emergent Relation Storylines & Read-Only Digest (v1.17, v5.33).
 
 Pure SQLite read-only synthesizer (zero new tables, zero in-memory graph)
 that turns the low-RAM relational pipeline into concise story hooks for
@@ -207,3 +207,27 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
         "hottest_hotspot": hottest_hotspot,
         "headlines": headlines,
     }
+
+
+_STORYLINE_PRIORITY = (
+    "Hotspot:",
+    "Coalition:",
+    "Trust Gap:",
+    "Circle Morale:",
+    "Boycott:",
+    "Buzz:",
+    "Hardship:",
+    "Tension:",
+)
+
+
+def storylines_digest_line(conn: sqlite3.Connection) -> str | None:
+    """Return the single sharpest active relational storyline headline."""
+    headlines = relation_storylines(conn)["headlines"]
+    if not headlines:
+        return None
+    for prefix in _STORYLINE_PRIORITY:
+        for hl in headlines:
+            if hl.startswith(prefix):
+                return hl
+    return headlines[0]
