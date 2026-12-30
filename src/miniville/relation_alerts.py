@@ -95,6 +95,18 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
 
+    latest_boycott = _safe_one(
+        conn,
+        """
+        SELECT g.name AS group_name, p.name AS place_name, b.started_day, b.until_day
+        FROM boycotts b
+        JOIN groups g ON g.id = b.group_id
+        JOIN places p ON p.id = b.place_id
+        ORDER BY b.started_day DESC
+        LIMIT 1
+        """,
+    )
+
     headlines: list[str] = []
     if hottest_grudge:
         headlines.append(
@@ -119,7 +131,27 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
             f"({tag}, heat {hottest_hotspot['heat_score']:.1f})."
         )
 
+    if latest_boycott:
+        headlines.append(
+            f"Boycott: {latest_boycott['group_name']} is boycotting {latest_boycott['place_name']}."
+        )
+
+    top_gossip_buzz = None
+    try:
+        from . import gossip_pulse
+        pulse = gossip_pulse.gossip_reputation_pulse(conn, limit=1)
+        if pulse and pulse[0].get("tone") == "embattled" and int(pulse[0].get("total_reach") or 0) >= 3:
+            top_gossip_buzz = pulse[0]
+            headlines.append(
+                f"Buzz: {top_gossip_buzz['name']} is embattled "
+                f"({top_gossip_buzz['mentions']} mention(s), reach {top_gossip_buzz['total_reach']})."
+            )
+    except Exception:
+        pass
+
     return {
+        "top_gossip_buzz": top_gossip_buzz,
+        "latest_boycott": latest_boycott,
         "hottest_grudge": hottest_grudge,
         "top_mediator": top_mediator,
         "top_alliance": top_alliance,

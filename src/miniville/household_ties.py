@@ -76,6 +76,21 @@ def recompute_alliances(
     created = 0
     for row in rows:
         hh_a, hh_b = int(row["hh_a"]), int(row["hh_b"])
+        try:
+            feud = conn.execute(
+                """SELECT 1 FROM trust_scores t
+                   JOIN agents ta ON ta.id = t.a_id AND ta.alive = 1
+                   JOIN agents tb ON tb.id = t.b_id AND tb.alive = 1
+                   WHERE t.grudge >= 15.0
+                     AND ((ta.household_id = ? AND tb.household_id = ?)
+                       OR (ta.household_id = ? AND tb.household_id = ?))
+                   LIMIT 1""",
+                (hh_a, hh_b, hh_b, hh_a),
+            ).fetchone()
+            if feud:
+                continue
+        except sqlite3.OperationalError:
+            pass
         links = int(row["bridge_links"])
         avg_aff = round(float(row["avg_affinity"]), 1)
         names = {

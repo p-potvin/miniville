@@ -1896,7 +1896,7 @@ def cmd_gossip_pulse(args) -> int:
     pulse = gossip_pulse.gossip_reputation_pulse(conn, limit=args.limit)
     print(f"Gossip Reputation Pulse ({len(pulse)} residents):")
     for r in pulse:
-        print(f"  - {r['name']}: {r['mentions']} mentions (+{r['positive_count']}/-{r['negative_count']}, reach {r['total_reach']})")
+        print(f"  - {r['name']} [{r['tone']}]: {r['mentions']} mentions (+{r['positive_count']}/-{r['negative_count']}, net {r['net_sentiment']:+d}, reach {r['total_reach']})")
     return 0
 
 
