@@ -120,6 +120,17 @@ def daily_mutual_aid(conn: sqlite3.Connection, day: int, seed: str = "") -> dict
             """,
             (day, helper_id, rec_id, AID_AMOUNT_CENTS, summary),
         )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 2, 1.5, ?)""",
+                (day, rec_id, helper_id, summary),
+            )
+        except Exception:
+            pass
         emit(
             conn, day * TICKS_PER_DAY, "mutual_aid",
             a=helper_id, b=rec_id, importance=NOTABLE,
