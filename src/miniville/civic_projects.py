@@ -325,6 +325,24 @@ def step_active_project(conn: sqlite3.Connection, tick: int,
              text=f"cut the ribbon on the completed {proj['title']} in {proj['district']} ({proj['benefit']})",
              tag="civic_project_completed", project_key=proj["key"])
         if lead_id:
+            try:
+                from . import gossip
+                gossip.ensure_gossip_schema(conn)
+                ln = conn.execute("SELECT name FROM agents WHERE id = ?", (int(lead_id),)).fetchone()
+                l_name = ln["name"] if ln else f"Resident #{lead_id}"
+                conn.execute(
+                    """INSERT INTO gossip_items
+                       (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                       VALUES (?, ?, ?, 'positive', 2, 2.0, ?)""",
+                    (
+                        day,
+                        int(lead_id),
+                        int(lead_id),
+                        f"{l_name} finished the {proj['title']} in {proj['district']}",
+                    ),
+                )
+            except Exception:
+                pass
             remember(conn, int(lead_id), tick,
                      f"We completed the {proj['title']} in {proj['district']}!",
                      kind="reflection", importance=4)
