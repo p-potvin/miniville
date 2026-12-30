@@ -1,4 +1,4 @@
-"""Unified Daily Relational Digest (v1.41, v4.62).
+"""Unified Daily Relational Digest (v1.41, v4.62, v5.06).
 
 Zero new tables, bounded read-only aggregator bundling the village's key
 relational signals and multi-day trend deltas into one compact object or
@@ -97,7 +97,31 @@ def build_relation_digest(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
 
+    climate = None
+    try:
+        from . import trust_cohesion
+        cs = trust_cohesion.cohesion_status(conn)
+        if cs["living_pairs"] > 0:
+            climate = {
+                "climate": cs["climate"],
+                "headline": cs["headline"],
+                "cohesion_score": cs["cohesion_score"],
+                "grudge_share": cs["grudge_share"],
+            }
+    except Exception:
+        pass
+
+    top_grudge_reason = None
+    try:
+        from . import trust_reasons
+        rs = trust_reasons.reasons_summary(conn, limit=10)
+        top_grudge_reason = rs["top_grudge_reason"]
+    except Exception:
+        pass
+
     return {
+        "climate": climate,
+        "top_grudge_reason": top_grudge_reason,
         "fragile_alert": fragile_alert,
         "morale_alert": morale_alert,
         "civic_backing": civic_backing,
@@ -123,6 +147,15 @@ def format_relation_digest(digest: dict[str, Any]) -> str:
         f"Cohesion: {h['cohesion_score']}/100 | Avg trust: {h['avg_trust']} | Grudges: {h['grudge_pairs']} ({h['grudge_ratio']:.1%})",
         f"Cliques : {h['clique_count']} ({h['clique_coverage']:.1%} adult coverage) | Polarization: {h['polarization_index']}",
     ]
+    cl = digest.get("climate")
+    if cl:
+        lines.append(f"Climate : {cl['headline']}")
+    gr = digest.get("top_grudge_reason")
+    if gr:
+        lines.append(
+            f"Grudge  : top reason '{gr['reason']}' "
+            f"(avg {gr['avg_grudge']}, {gr['pair_count']} pair(s))"
+        )
     tr = digest.get("trend")
     if tr:
         sign = "+" if tr["delta_cohesion"] >= 0 else ""

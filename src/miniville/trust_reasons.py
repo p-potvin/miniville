@@ -1,4 +1,4 @@
-"""Bounded SQLite breakdown of trust_scores by most recent reason (v2.07)."""
+"""Bounded SQLite breakdown of trust_scores by most recent reason (v2.07, v5.04)."""
 from __future__ import annotations
 
 import sqlite3
@@ -33,3 +33,21 @@ def top_trust_reasons(conn: sqlite3.Connection, *, limit: int = 20) -> list[dict
         }
         for r in rows
     ]
+
+
+def reasons_summary(conn: sqlite3.Connection, *, limit: int = 20) -> dict[str, Any]:
+    """Summarize the dominant and highest-grudge trust update reasons."""
+    reasons = top_trust_reasons(conn, limit=limit)
+    grudge_candidates = [r for r in reasons if r["avg_grudge"] > 0.0]
+    top_grudge = (
+        max(grudge_candidates, key=lambda r: (r["avg_grudge"], r["pair_count"]))
+        if grudge_candidates
+        else None
+    )
+    return {
+        "total_reasons": len(reasons),
+        "total_pairs": sum(r["pair_count"] for r in reasons),
+        "top_reason": reasons[0] if reasons else None,
+        "top_grudge_reason": top_grudge,
+        "reasons": reasons,
+    }
