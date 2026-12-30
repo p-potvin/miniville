@@ -1,4 +1,4 @@
-"""Bounded SQLite leaderboard of most-trusted & most-distrusted residents (v2.11)."""
+"""Bounded SQLite leaderboard of most-trusted & most-distrusted residents (v2.11, v5.27)."""
 from __future__ import annotations
 
 import sqlite3
@@ -73,3 +73,18 @@ def leaderboard_summary(conn: sqlite3.Connection, *, limit: int = 10) -> dict[st
         "most_trusted": board["most_trusted"],
         "most_distrusted": board["most_distrusted"],
     }
+
+
+def leaderboard_headline(conn: sqlite3.Connection, *, limit: int = 10) -> str | None:
+    """Return a concise observer headline comparing top trusted and distrusted residents."""
+    s = leaderboard_summary(conn, limit=limit)
+    top_t = s["top_trusted"]
+    top_d = s["top_distrusted"]
+    if not top_t or not top_d:
+        return None
+    if top_t["agent_id"] == top_d["agent_id"]:
+        return f"Trust leader: {top_t['name']} (avg trust {top_t['avg_trust']:.0f})."
+    return (
+        f"Trust leaderboard: {top_t['name']} leads ({top_t['avg_trust']:.0f}) vs "
+        f"{top_d['name']} ({top_d['avg_trust']:.0f}, gap {s['trust_gap']:.0f})."
+    )
