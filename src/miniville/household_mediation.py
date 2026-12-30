@@ -21,8 +21,30 @@ AFFINITY_LIFT = 3.0
 MAX_TALKS_PER_DAY = 2
 
 
+def _crisis_too_tense(conn: sqlite3.Connection) -> bool:
+    try:
+        urow = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if urow and urow["grid_status"] == "brownout":
+            return True
+    except sqlite3.OperationalError:
+        pass
+    try:
+        wrow = conn.execute(
+            "SELECT severity FROM weather_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if wrow and wrow["severity"] is not None and int(wrow["severity"]) >= 3:
+            return True
+    except sqlite3.OperationalError:
+        pass
+    return False
+
+
 def daily_household_mediation(conn: sqlite3.Connection, day: int) -> dict[str, Any]:
-    """Run up to `MAX_TALKS_PER_DAY` intra-household peace talks."""
+    """Run up to `MAX_TALKS_PER_DAY` bilateral intra-household peace talks."""
+    if _crisis_too_tense(conn):
+        return {"talks": 0, "reason": "crisis_tension"}
     try:
         rows = conn.execute(
             """
@@ -49,6 +71,11 @@ def daily_household_mediation(conn: sqlite3.Connection, day: int) -> dict[str, A
         trust_ledger.adjust_trust(
             conn, a_id, b_id, day,
             trust_delta=TRUST_LIFT, grudge_delta=GRUDGE_RELIEF, reason="household_peace_talk",
+        )
+        trust_ledger.adjust_trust(
+            conn, b_id, a_id, day,
+            trust_delta=TRUST_LIFT * 0.5, grudge_delta=GRUDGE_RELIEF * 0.5,
+            reason="household_peace_talk_reply",
         )
         lo, hi = (a_id, b_id) if a_id < b_id else (b_id, a_id)
         conn.execute(

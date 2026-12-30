@@ -69,6 +69,17 @@ def daily_broker_mediation(conn: sqlite3.Connection, day: int) -> dict[str, Any]
                 reason="clique_broker_mediation",
             )
     summary = f"{broker['name']} cooled cross-clique tension between {edge['a_name']} and {edge['b_name']}."
+    try:
+        from . import gossip
+        gossip.ensure_gossip_schema(conn)
+        conn.execute(
+            """INSERT INTO gossip_items
+               (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+               VALUES (?, ?, ?, 'positive', 2, 1.5, ?)""",
+            (int(day), a_id, broker_id, summary),
+        )
+    except Exception:
+        pass
     emit(
         conn, day * TICKS_PER_DAY, "broker_mediation",
         a=int(broker["agent_id"]), b=a_id, importance=NOTABLE, summary=summary,

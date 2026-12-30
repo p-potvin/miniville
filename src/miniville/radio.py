@@ -223,6 +223,30 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
     """Return a concise WMNV 94.3 FM on-air civic & regional bulletin (bounded, O(1) RAM)."""
     from . import civic_resilience, outside_world
     lines: list[str] = []
+    import sqlite3 as _sq
+    try:
+        urow = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        g_status = str(urow["grid_status"]) if urow and urow["grid_status"] else "normal"
+    except _sq.OperationalError:
+        g_status = "normal"
+    try:
+        wrow = conn.execute(
+            "SELECT condition, severity FROM weather_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        w_cond = str(wrow["condition"]) if wrow and wrow["condition"] else "clear"
+        w_sev = int(wrow["severity"]) if wrow and wrow["severity"] is not None else 0
+    except _sq.OperationalError:
+        w_cond, w_sev = "clear", 0
+    if g_status == "brownout" or w_sev >= 2:
+        parts = []
+        if g_status == "brownout":
+            parts.append("power brownout (reduced police visibility)")
+        if w_sev >= 2:
+            parts.append(f"severe {w_cond} (severity {w_sev})")
+        lines.append(f"Crisis Advisory: {', '.join(parts)}.")
+
     ow = outside_world.latest_status(conn)
     if ow:
         lines.append(f"Regional Wire: {ow['summary']}.")

@@ -105,7 +105,42 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
     except Exception:
         pass
 
+    g_status = "normal"
+    try:
+        urow = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if urow and urow["grid_status"]:
+            g_status = str(urow["grid_status"])
+    except sqlite3.OperationalError:
+        pass
+    w_cond, w_sev = "clear", 0
+    try:
+        wrow = conn.execute(
+            "SELECT condition, severity FROM weather_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if wrow:
+            w_cond = str(wrow["condition"] or "clear")
+            w_sev = int(wrow["severity"] or 0)
+    except sqlite3.OperationalError:
+        pass
+    crisis_active = (g_status == "brownout") or (w_sev >= 2)
+    crisis_pulse = {
+        "grid_status": g_status,
+        "weather_condition": w_cond,
+        "weather_severity": w_sev,
+        "active": crisis_active,
+    }
+    if crisis_active:
+        parts = []
+        if g_status == "brownout":
+            parts.append("brownout active")
+        if w_sev >= 2:
+            parts.append(f"severe {w_cond} (severity {w_sev})")
+        headlines.insert(0, f"Crisis Desk: {', '.join(parts)}.")
+
     return {
+        "crisis_pulse": crisis_pulse,
         "morale_alert": morale_alert,
         "hardship_pulse": hardship_pulse,
         "gossip_buzz": gossip_buzz,
