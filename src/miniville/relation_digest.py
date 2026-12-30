@@ -88,7 +88,17 @@ def build_relation_digest(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
 
+    fragile_alert = None
+    try:
+        from . import trust_fragile
+        fs = trust_fragile.fragile_summary(conn, limit=5)
+        if fs["loan_default_count"] >= 1 and fs["most_fragile"]:
+            fragile_alert = fs
+    except Exception:
+        pass
+
     return {
+        "fragile_alert": fragile_alert,
         "morale_alert": morale_alert,
         "civic_backing": civic_backing,
         "trend": trend,
@@ -143,6 +153,13 @@ def format_relation_digest(digest: dict[str, Any]) -> str:
         if ce:
             parts.append("elevated theft risk")
         lines.append(f"Friction: {', '.join(parts)}")
+    fa = digest.get("fragile_alert")
+    if fa and fa.get("most_fragile"):
+        mf = fa["most_fragile"]
+        lines.append(
+            f"Fragile : {mf['a_name']} -> {mf['b_name']} "
+            f"(gap {mf['fragility_gap']:.0f}, {fa['loan_default_count']} loan default(s))"
+        )
     ma = digest.get("morale_alert")
     if ma:
         lines.append(
