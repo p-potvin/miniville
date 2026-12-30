@@ -51,3 +51,20 @@ def asymmetric_pairs(
             }
         )
     return out
+
+
+def asymmetry_summary(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 15,
+    min_gap: float = 15.0,
+) -> dict[str, Any]:
+    """Summarize lopsided trust pairs and count severe gaps (gap >= 30.0)."""
+    items = asymmetric_pairs(conn, limit=limit, min_gap=min_gap)
+    severe = sum(1 for it in items if float(it.get("gap") or 0.0) >= 30.0)
+    return {
+        "total": len(items),
+        "severe_count": severe,
+        "widest_gap": items[0] if items else None,
+        "pairs": items,
+    }

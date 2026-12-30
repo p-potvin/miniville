@@ -53,3 +53,21 @@ def mutual_bonds(
         }
         for r in rows
     ]
+
+
+def bonds_summary(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 15,
+    min_trust: float = 65.0,
+    max_grudge: float = 5.0,
+) -> dict[str, Any]:
+    """Summarize strongest reciprocal bonds and return average bond strength."""
+    items = mutual_bonds(conn, limit=limit, min_trust=min_trust, max_grudge=max_grudge)
+    avg_strength = round(sum(float(it["bond_strength"]) for it in items) / len(items), 2) if items else 0.0
+    return {
+        "total": len(items),
+        "avg_bond_strength": avg_strength,
+        "strongest_bond": items[0] if items else None,
+        "bonds": items,
+    }
