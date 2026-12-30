@@ -138,7 +138,37 @@ def resident_dossier(conn: sqlite3.Connection, agent_id: int, limit: int = 5) ->
     neg_g = int(rep_rows[0]["neg"]) if rep_rows else 0
     gossip_reputation = {"positive": pos_g, "negative": neg_g, "net": pos_g - neg_g}
 
+    civic_history = _safe_all(
+        conn,
+        """
+        SELECT day, kind, amount_cents, summary,
+               CASE WHEN guarantor_id = ? THEN 'guarantor' ELSE 'beneficiary' END AS role
+        FROM civic_guarantees
+        WHERE guarantor_id = ? OR beneficiary_id = ?
+        ORDER BY day DESC, id DESC
+        LIMIT ?
+        """,
+        (agent_id, agent_id, agent_id, limit),
+    )
+
+    court_history = _safe_all(
+        conn,
+        """
+        SELECT day, kind, verdict, restitution_cents, fine_cents, summary,
+               CASE WHEN judge_id = ? THEN 'judge'
+                    WHEN plaintiff_id = ? THEN 'plaintiff'
+                    ELSE 'defendant' END AS role
+        FROM court_cases
+        WHERE plaintiff_id = ? OR defendant_id = ? OR judge_id = ?
+        ORDER BY day DESC, id DESC
+        LIMIT ?
+        """,
+        (agent_id, agent_id, agent_id, agent_id, agent_id, limit),
+    )
+
     return {
+        "civic_guarantees": civic_history,
+        "court_history": court_history,
         "agent": agent,
         "cliques": cliques,
         "trusted_by_agent": trusted_by_agent,

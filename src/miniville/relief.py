@@ -343,6 +343,19 @@ def daily_relief(
         ),
     )
 
+    try:
+        from . import gossip
+        gossip.ensure_gossip_schema(conn)
+        src_id = int(recipients[0]["id"]) if recipients else organizer_id
+        conn.execute(
+            """INSERT INTO gossip_items
+               (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+               VALUES (?, ?, ?, 'positive', 2, 2.0, ?)""",
+            (day_i, src_id, organizer_id, summary),
+        )
+    except Exception:
+        pass
+
     imp = MAJOR if trigger_kind in ("severe_weather", "grid_brownout") else NOTABLE
     emit(
         conn,

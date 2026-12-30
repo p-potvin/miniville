@@ -1643,8 +1643,18 @@ def create_app(db_path: str | None = None) -> FastAPI:
             except sqlite3.OperationalError:
                 pass
 
+            top_coalition = None
+            try:
+                from .. import trust_coalitions
+                coals = trust_coalitions.shared_rival_coalitions(c, limit=3)
+                if coals:
+                    top_coalition = next((x for x in coals if x.get("same_clique")), coals[0])
+            except Exception:
+                pass
+
             eff_offend = crime.effective_offend_prob(c)
             return {
+                "top_coalition": top_coalition,
                 "grid_status": grid_status,
                 "weather_severity": weather_severity,
                 "hardship_events_7d": hardship_events_7d,
