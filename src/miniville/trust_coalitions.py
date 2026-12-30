@@ -73,3 +73,22 @@ def shared_rival_coalitions(
             "same_clique": same_clique,
         })
     return out
+
+
+def coalitions_summary(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 10,
+    min_grudge: float = 10.0,
+) -> dict[str, Any]:
+    """Summarize shared-rival coalitions, distinguishing same-clique pile-ons."""
+    items = shared_rival_coalitions(conn, limit=limit, min_grudge=min_grudge)
+    pileons = [it for it in items if it.get("same_clique")]
+    top = pileons[0] if pileons else (items[0] if items else None)
+    return {
+        "total": len(items),
+        "clique_pileons": len(pileons),
+        "shared_rivals": len(items) - len(pileons),
+        "top_coalition": top,
+        "items": items,
+    }
