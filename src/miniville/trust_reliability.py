@@ -49,3 +49,18 @@ def reliability_rankings(conn: sqlite3.Connection, *, limit: int = 10) -> dict[s
         "most_reliable": _fmt(high_rows),
         "least_reliable": _fmt(low_rows),
     }
+
+
+def reliability_summary(conn: sqlite3.Connection, *, limit: int = 10) -> dict[str, Any]:
+    """Return top/bottom reliability highlights and spread between them."""
+    ranks = reliability_rankings(conn, limit=limit)
+    top = ranks["most_reliable"][0] if ranks["most_reliable"] else None
+    bottom = ranks["least_reliable"][0] if ranks["least_reliable"] else None
+    spread = round(float(top["avg_reliability"]) - float(bottom["avg_reliability"]), 2) if (top and bottom) else 0.0
+    return {
+        "top_reliable": top,
+        "bottom_reliable": bottom,
+        "spread": spread,
+        "most_reliable": ranks["most_reliable"],
+        "least_reliable": ranks["least_reliable"],
+    }
