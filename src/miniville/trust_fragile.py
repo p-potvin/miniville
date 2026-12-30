@@ -16,8 +16,20 @@ def fragile_ties(
     lim = max(1, min(int(limit), 50))
     t_floor = float(min_trust)
     r_cap = float(max_reliability)
+    has_loans = bool(
+        conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='loans'"
+        ).fetchone()
+    )
+    loan_expr = (
+        "CASE WHEN EXISTS (SELECT 1 FROM loans l "
+        "WHERE l.status = 'defaulted' AND ((l.lender_id = t.a_id AND l.borrower_id = t.b_id) "
+        "OR (l.lender_id = t.b_id AND l.borrower_id = t.a_id))) THEN 1 ELSE 0 END"
+        if has_loans
+        else "0"
+    )
     rows = conn.execute(
-        """SELECT
+        f"""SELECT
                a.id AS a_id,
                a.name AS a_name,
                b.id AS b_id,
@@ -25,13 +37,14 @@ def fragile_ties(
                ROUND(t.trust, 2) AS trust,
                ROUND(t.reliability, 2) AS reliability,
                ROUND(t.trust - t.reliability, 2) AS fragility_gap,
+               {loan_expr} AS has_loan_default,
                COALESCE(t.reason, 'unspecified') AS reason
            FROM trust_scores t
            JOIN agents a ON a.id = t.a_id
            JOIN agents b ON b.id = t.b_id
            WHERE a.alive = 1 AND b.alive = 1
              AND t.trust >= ? AND t.reliability <= ?
-           ORDER BY fragility_gap DESC, t.trust DESC, a.id ASC
+           ORDER BY has_loan_default DESC, fragility_gap DESC, t.trust DESC, a.id ASC
            LIMIT ?""",
         (t_floor, r_cap, lim),
     ).fetchall()
@@ -44,6 +57,7 @@ def fragile_ties(
             "trust": float(r["trust"]),
             "reliability": float(r["reliability"]),
             "fragility_gap": float(r["fragility_gap"]),
+            "has_loan_default": bool(r["has_loan_default"]),
             "reason": str(r["reason"]),
         }
         for r in rows
