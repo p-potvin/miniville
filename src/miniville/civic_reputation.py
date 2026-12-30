@@ -192,20 +192,43 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
         if row:
             gossip_tilt = max(-0.30, min(0.30, (int(row["pos"]) - int(row["neg"])) * 0.08))
 
+    loan_defaults = 0
+    if _table_exists(conn, "loans"):
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM loans WHERE borrower_id = ? AND status = 'defaulted'",
+            (aid,),
+        ).fetchone()
+        if row:
+            loan_defaults = int(row["n"])
+
+    court_penalties = 0
+    if _table_exists(conn, "court_cases"):
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM court_cases "
+            "WHERE defendant_id = ? AND verdict IN ('restitution_ordered', 'community_service') "
+            "AND day >= ?",
+            (aid, cutoff),
+        ).fetchone()
+        if row:
+            court_penalties = int(row["n"])
+
+    scandal_penalty = min(1.05, loan_defaults * 0.35) + min(0.75, court_penalties * 0.25)
+
     raw_bonus = (
         gossip_tilt
         + min(pantry_splits_given, 3) * 0.35
-        +         projects_sponsored * 0.35
-        +         broadcasts_hosted * 0.15
-        +         cases_presided * 0.20
-        +         reliefs_organized * 0.45
-        +         loans_backed * 0.40
+        + projects_sponsored * 0.35
+        + broadcasts_hosted * 0.15
+        + cases_presided * 0.20
+        + reliefs_organized * 0.45
+        + loans_backed * 0.40
         + peace_bonds * 0.35
         + truces_brokered * 0.25
         + rescues * 0.25
         + min(drills, 5) * 0.05
+        - scandal_penalty
     )
-    civic_bonus = round(min(MAX_CIVIC_BONUS, raw_bonus), 3)
+    civic_bonus = round(max(-1.80, min(MAX_CIVIC_BONUS, raw_bonus)), 3)
 
     return {
         "agent_id": aid,
@@ -219,6 +242,8 @@ def civic_record(conn: sqlite3.Connection, agent_id: int, *, day: int | None = N
         "broadcasts_hosted": broadcasts_hosted,
         "projects_sponsored": projects_sponsored,
         "pantry_splits_given": pantry_splits_given,
+        "loan_defaults": loan_defaults,
+        "court_penalties": court_penalties,
         "gossip_tilt": round(gossip_tilt, 3),
         "civic_bonus": civic_bonus,
     }

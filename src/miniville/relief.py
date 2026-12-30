@@ -49,6 +49,70 @@ def ensure_relief_schema(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_relief_day ON relief_drives(day)")
 
 
+
+STIPEND_AMOUNT_CENTS = 2_000
+STIPEND_MAX_RECIPIENTS = 2
+
+
+def issue_emergency_stipend(
+    conn: sqlite3.Connection,
+    day: int,
+    *,
+    max_recipients: int = STIPEND_MAX_RECIPIENTS,
+    amount_cents: int = STIPEND_AMOUNT_CENTS,
+) -> dict[str, Any]:
+    """Transfer conserved emergency stipends from ``town_account`` to poorest adults."""
+    day_i = int(day)
+    row = conn.execute("SELECT balance_cents FROM town_account WHERE id = 1").fetchone()
+    if not row:
+        return {"paid_count": 0, "total_cents": 0, "recipients": []}
+    balance = int(row["balance_cents"])
+    if balance < amount_cents:
+        return {"paid_count": 0, "total_cents": 0, "recipients": []}
+
+    rows = conn.execute(
+        """SELECT a.id, a.name, s.money_cents
+           FROM agents a
+           JOIN agent_state s ON s.agent_id = a.id
+           WHERE a.alive = 1 AND a.is_child = 0
+           ORDER BY s.money_cents ASC, a.id ASC
+           LIMIT ?""",
+        (max(1, int(max_recipients)),),
+    ).fetchall()
+
+    paid_ids: list[int] = []
+    total_cents = 0
+    for r in rows:
+        if balance < amount_cents:
+            break
+        aid = int(r["id"])
+        conn.execute(
+            "UPDATE town_account SET balance_cents = balance_cents - ? WHERE id = 1",
+            (amount_cents,),
+        )
+        conn.execute(
+            "UPDATE agent_state SET money_cents = money_cents + ?, stress = MAX(0.0, stress - 4.0) "
+            "WHERE agent_id = ?",
+            (amount_cents, aid),
+        )
+        balance -= amount_cents
+        total_cents += amount_cents
+        paid_ids.append(aid)
+        emit(
+            conn,
+            day_i * TICKS_PER_DAY,
+            "town_event",
+            a=aid,
+            importance=NOTABLE,
+            tag="emergency_stipend",
+            day=day_i,
+            amount_cents=amount_cents,
+            text=f"Town Hall issued a ${amount_cents / 100:,.2f} emergency hardship stipend to {r['name']}.",
+        )
+
+    return {"paid_count": len(paid_ids), "total_cents": total_cents, "recipients": paid_ids}
+
+
 def _row_to_dict(r: sqlite3.Row) -> dict[str, Any]:
     return {
         "id": int(r["id"]),
@@ -296,6 +360,9 @@ def daily_relief(
         distributed_cents=distributed_cents,
         text=summary,
     )
+
+    if trigger_kind == "hardship_wave":
+        issue_emergency_stipend(conn, day_i)
 
     return {
         "id": int(cur.lastrowid),

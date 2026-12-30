@@ -2,13 +2,13 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Tue, 29 Dec 2026 06:57
+Last updated: Tue, 29 Dec 2026 07:07
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v3.86` — flagged & boosted `hardship_linked` pairs (`+5.0` heat) in `trust_hotspots.feud_hotspots`, flagged `has_loan_default` in `trust_fragile.fragile_ties`, surfaced `hottest_hotspot` in `relation_alerts.relation_storylines`, and added tests.
-- **Test baseline:** `572 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v3.90` — 4 distinct features batch: brownout darkness lowering police catch chance (`crime.py`), loan-default & court-conviction election penalties (`civic_reputation.py`), conserved emergency town hardship stipend (`relief.py`), and `GET /api/town/crisis-pulse` aggregation endpoint (`ui/server.py`).
+- **Test baseline:** `577 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
@@ -18,7 +18,7 @@ Last updated: Tue, 29 Dec 2026 06:57
 2. **Low-RAM, SQLite-first architecture:** Workstation is 32GB RAM + RTX 3060. Use indexed SQLite tables and bounded `LIMIT` queries. **No** full in-memory adjacency graphs, **no** `numpy`/`networkx`, **no** heavy embeddings or LLM calls inside the simulation loop.
 3. **Determinism:** Use `rng_for(seed, ...)` keyed by `(seed, tag, day/tick, ids)`. Same seed + same inputs = identical world.
 4. **Cross-system cohesion > isolated helpers:** Prioritize wiring pre-existing modules together (`engine.py`, `economy.py`, `banking.py`, `courts.py`, `crime.py`, `politics.py`, `reconciliation.py`, `weather.py`, `growth.py`, `newspaper.py`, `radio.py`, `tv.py`, `trust_*`, `clique_*`, `household_*`) instead of adding standalone read-only query wrappers.
-5. **Batch discipline:** Work in batches of **4 atomic, tested commits** on `autodev`. Always run full `python3 -m pytest -q` (0 failures) and verify `git bundle verify` before packaging an **incremental** `.zip` (commits since the last confirmed GitHub pickup) to Google Drive folder `miniville/` — no need to keep stacking already-picked-up history.
+5. **Batch discipline:** Work in batches of **4 distinct, complete, tested features** on `autodev` (1 atomic commit per feature with its own focused test — NOT 1 feature split across 4 commits). Always run full `python3 -m pytest -q` (0 failures) and verify `git bundle verify` before packaging an **incremental** `.zip` (commits since the last confirmed GitHub pickup) to Google Drive folder `miniville/` — no need to keep stacking already-picked-up history.
 6. **File safety:** Always check `ls src/miniville/` before creating any new module so nothing existing gets overwritten (lesson from `v2.43`).
 
 ## Known Traps & Gotchas
