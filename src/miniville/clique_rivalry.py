@@ -151,8 +151,9 @@ def list_clique_rivalries(conn: sqlite3.Connection, limit: int = 10) -> list[dic
     return [dict(row) for row in rows]
 
 
-def clique_rivalry_summary(conn: sqlite3.Connection) -> dict[str, Any]:
-    items = list_clique_rivalries(conn, limit=10)
+def clique_rivalry_summary(conn: sqlite3.Connection, limit: int = 10) -> dict[str, Any]:
+    cap = max(1, min(int(limit), 25))
+    items = list_clique_rivalries(conn, limit=cap)
     peak_grudge = max((r["avg_grudge"] for r in items), default=0.0)
     flareups_7d = 0
     try:

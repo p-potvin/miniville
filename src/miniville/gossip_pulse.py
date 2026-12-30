@@ -1,8 +1,9 @@
-"""Per-Subject Gossip Reputation Pulse (v1.57).
+"""Per-Subject Gossip Reputation Pulse (v1.57, v4.64).
 
-Zero new tables, strictly bounded SQLite aggregation (`LIMIT <= 15`)
+Zero new tables, strictly bounded SQLite aggregation (`LIMIT <= 25`)
 returning the most-talked-about residents in recent `gossip_items` along
-with positive vs. negative sentiment counts and total reach.
+with positive vs. negative sentiment counts, total reach, and a compact
+`gossip_buzz_summary` distinguishing the top praised and embattled residents.
 """
 from __future__ import annotations
 
@@ -51,3 +52,23 @@ def gossip_reputation_pulse(
         item["tone"] = "praised" if net > 0 else ("embattled" if net < 0 else "mixed")
         out.append(item)
     return out
+
+
+def gossip_buzz_summary(
+    conn: sqlite3.Connection,
+    since_day: int | None = None,
+    limit: int = 10,
+) -> dict[str, Any]:
+    """Return a compact summary separating top praised and embattled residents."""
+    items = gossip_reputation_pulse(conn, since_day=since_day, limit=limit)
+    praised = [it for it in items if it["net_sentiment"] > 0]
+    embattled = [it for it in items if it["net_sentiment"] < 0]
+    praised.sort(key=lambda it: (it["net_sentiment"], it["total_reach"]), reverse=True)
+    embattled.sort(key=lambda it: (it["net_sentiment"], -it["total_reach"]))
+    return {
+        "total_subjects": len(items),
+        "total_mentions": sum(int(it["mentions"]) for it in items),
+        "top_praised": praised[0] if praised else None,
+        "top_embattled": embattled[0] if embattled else None,
+        "items": items,
+    }
