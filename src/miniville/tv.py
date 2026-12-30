@@ -1030,6 +1030,25 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
     except Exception:
         pass
 
+    # Fragile high-trust / loan-default tie alert (v4.98)
+    try:
+        from . import trust_fragile
+        fs = trust_fragile.fragile_summary(conn, limit=5)
+        if fs["loan_default_count"] >= 1 and fs["most_fragile"]:
+            mf = fs["most_fragile"]
+            items.append({
+                "badge": "⚠️ FRAGILE TIE",
+                "text": (
+                    f"{mf['a_name']} -> {mf['b_name']} "
+                    f"(gap {mf['fragility_gap']:.0f}, {fs['loan_default_count']} loan default(s))"
+                ),
+                "agent_id": int(mf["a_id"]),
+                "place_id": None,
+                "kind": "fragile_tie",
+            })
+    except Exception:
+        pass
+
     # Asymmetric trust gap / secret grudge alert (v4.89)
     try:
         from . import trust_reciprocity
