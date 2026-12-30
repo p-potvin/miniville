@@ -81,7 +81,12 @@ def social_health_metrics(conn: sqlite3.Connection) -> dict[str, Any]:
         conn, "SELECT COUNT(*) FROM civic_guarantees WHERE day > ?", (int(latest_cg_day) - 7,), default=0
     )) if latest_cg_day is not None else 0
 
+    active_mentorships = int(_safe_scalar(conn, "SELECT COUNT(*) FROM mentorships WHERE status = 'active'", default=0))
+    graduated_mentorships = int(_safe_scalar(conn, "SELECT COUNT(*) FROM mentorships WHERE status = 'graduated'", default=0))
+    rivalry_rows = int(_safe_scalar(conn, "SELECT COUNT(*) FROM clique_rivalries", default=0))
+
     return {
+        "active_mentorships": active_mentorships,
         "guarantees_7d": guarantees_7d,
         "living_adults": living_adults,
         "active_boycotts": active_boycotts,
@@ -107,5 +112,7 @@ def social_health_metrics(conn: sqlite3.Connection) -> dict[str, Any]:
             "hardship_events": hardship_rows,
             "civic_guarantees": guarantee_rows,
             "court_cases": court_rows,
+            "mentorships_graduated": graduated_mentorships,
+            "clique_rivalries": rivalry_rows,
         },
     }

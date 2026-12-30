@@ -1030,6 +1030,26 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
     except Exception:
         pass
 
+    # Cross-household alliance warmth alert (v4.81)
+    try:
+        from . import household_visitors
+        asum = household_visitors.alliances_summary(conn, limit=5)
+        top_a = asum.get("top_alliance")
+        if top_a and int(top_a.get("gifts_exchanged") or 0) >= 1:
+            items.append({
+                "badge": "🤝 ALLIANCE",
+                "text": (
+                    f"{top_a['hh_a_name']} & {top_a['hh_b_name']} "
+                    f"({top_a['gifts_exchanged']} gift(s), "
+                    f"${int(top_a['gift_cents_exchanged'] or 0) / 100:.2f} shared)"
+                ),
+                "agent_id": None,
+                "place_id": None,
+                "kind": "household_alliance",
+            })
+    except Exception:
+        pass
+
     # Strained circle morale alert (v4.70)
     try:
         from . import clique_morale
