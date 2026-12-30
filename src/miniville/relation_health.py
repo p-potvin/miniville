@@ -74,7 +74,15 @@ def social_health_metrics(conn: sqlite3.Connection) -> dict[str, Any]:
         conn, "SELECT COUNT(*) FROM gossip_items WHERE day > ?", (int(latest_gday) - 7,), default=0
     )) if latest_gday is not None else 0
 
+    guarantee_rows = int(_safe_scalar(conn, "SELECT COUNT(*) FROM civic_guarantees", default=0))
+    court_rows = int(_safe_scalar(conn, "SELECT COUNT(*) FROM court_cases", default=0))
+    latest_cg_day = _safe_scalar(conn, "SELECT MAX(day) FROM civic_guarantees", default=None)
+    guarantees_7d = int(_safe_scalar(
+        conn, "SELECT COUNT(*) FROM civic_guarantees WHERE day > ?", (int(latest_cg_day) - 7,), default=0
+    )) if latest_cg_day is not None else 0
+
     return {
+        "guarantees_7d": guarantees_7d,
         "living_adults": living_adults,
         "active_boycotts": active_boycotts,
         "gossip_items_7d": gossip_7d,
@@ -97,5 +105,7 @@ def social_health_metrics(conn: sqlite3.Connection) -> dict[str, Any]:
             "reconciliation_truces": truce_rows,
             "mutual_aid_events": aid_rows,
             "hardship_events": hardship_rows,
+            "civic_guarantees": guarantee_rows,
+            "court_cases": court_rows,
         },
     }
