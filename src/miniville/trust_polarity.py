@@ -45,3 +45,20 @@ def polarizing_residents(
         }
         for r in rows
     ]
+
+
+def polarity_summary(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 10,
+    min_raters: int = 2,
+) -> dict[str, Any]:
+    """Summarize polarizing residents, counting high-spread cases (spread >= 30.0)."""
+    items = polarizing_residents(conn, limit=limit, min_raters=min_raters)
+    high_spread = sum(1 for it in items if float(it.get("spread") or 0.0) >= 30.0)
+    return {
+        "total": len(items),
+        "high_spread_count": high_spread,
+        "most_polarizing": items[0] if items else None,
+        "residents": items,
+    }
