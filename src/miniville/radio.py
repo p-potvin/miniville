@@ -287,6 +287,13 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
     try:
+        from . import trust_polarity
+        phl = trust_polarity.polarity_headline(conn, limit=5)
+        if phl:
+            lines.append(f"Polarizing: {phl}")
+    except Exception:
+        pass
+    try:
         from . import clique_morale
         circles = clique_morale.clique_morale_snapshot(conn, limit=10)
         if circles:
