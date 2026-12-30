@@ -2,13 +2,13 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Wed, 30 Dec 2026 13:50
+Last updated: Wed, 30 Dec 2026 14:53
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v5.14` — 4 distinct features batch: `hotspots_summary` aggregator (`trust_hotspots.py`), `mediator_summary` helper (`trust_mediators.py`), `isolation_headline` helper (`trust_isolated.py`), and `Hotspot :` + mediator wired into `relation_digest.py`.
-- **Test baseline:** `719 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v5.18` — 4 distinct features batch: `coalition_headline` (`trust_coalitions.py`), `asymmetry_headline` (`trust_asymmetry.py`), `bonds_headline` (`trust_bonds.py`), and `reliability_headline` (`trust_reliability.py`).
+- **Test baseline:** `727 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
