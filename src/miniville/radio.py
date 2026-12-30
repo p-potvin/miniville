@@ -301,6 +301,16 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
             )
     except Exception:
         pass
+    try:
+        cg = conn.execute(
+            """SELECT kind, summary FROM civic_guarantees
+               WHERE kind IN ('loan_cosign', 'peace_bond')
+               ORDER BY day DESC, id DESC LIMIT 1"""
+        ).fetchone()
+        if cg and cg["summary"]:
+            lines.append(f"Civic Backing: {cg['summary']}.")
+    except Exception:
+        pass
     return {
         "station": "WMNV 94.3 FM",
         "bulletins": lines,

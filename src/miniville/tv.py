@@ -1030,6 +1030,25 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
     except Exception:
         pass
 
+    # Latest civic guarantee / peace bond alert (v4.34)
+    try:
+        cg = conn.execute(
+            """SELECT day, kind, guarantor_id, summary FROM civic_guarantees
+               WHERE kind IN ('loan_cosign', 'peace_bond')
+               ORDER BY day DESC, id DESC LIMIT 1"""
+        ).fetchone()
+        if cg and cg["summary"]:
+            items.append({
+                "badge": "🛡️ CIVIC BACKING",
+                "text": str(cg["summary"]),
+                "agent_id": int(cg["guarantor_id"]),
+                "place_id": None,
+                "kind": "civic_backing",
+                "time": f"Day {int(cg['day']) + 1}",
+            })
+    except Exception:
+        pass
+
     # Breaking hardship, feud flare-up & pantry-split alert (v3.49)
     latest_hs = _safe_latest_hardship(conn)
     if latest_hs:

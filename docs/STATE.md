@@ -2,13 +2,13 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Tue, 29 Dec 2026 16:13
+Last updated: Tue, 29 Dec 2026 17:56
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v4.30` — 4 distinct features batch: `latest_boycott` headline (`relation_alerts.py`), embattled `top_gossip_buzz` alert (`relation_alerts.py`), feud exclusion guard in `household_ties.recompute_alliances`, and `[tone]` + `net` display in CLI `gossip-pulse`.
-- **Test baseline:** `616 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v4.34` — 4 distinct features batch: positive `gossip_items` on loan cosigns & peace bonds (`civic_guarantees.py`), `same_clique` pile-on coalition alert (`relation_alerts.py`), `Civic Backing:` bulletin on WMNV radio (`radio.py`), and `🛡️ CIVIC BACKING` alert on TV ticker (`tv.py`).
+- **Test baseline:** `623 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 

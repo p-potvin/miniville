@@ -149,7 +149,23 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
 
+    top_coalition = None
+    try:
+        from . import trust_coalitions
+        coals = trust_coalitions.shared_rival_coalitions(conn, limit=3)
+        if coals:
+            top_coalition = next((c for c in coals if c.get("same_clique")), coals[0])
+            tag = "clique pile-on" if top_coalition.get("same_clique") else "shared rival"
+            headlines.append(
+                f"Coalition: {top_coalition['a_name']} and {top_coalition['b_name']} "
+                f"both resent {top_coalition['target_name']} "
+                f"({tag}, combined grudge {top_coalition['combined_grudge']:.0f})."
+            )
+    except Exception:
+        pass
+
     return {
+        "top_coalition": top_coalition,
         "top_gossip_buzz": top_gossip_buzz,
         "latest_boycott": latest_boycott,
         "hottest_grudge": hottest_grudge,
