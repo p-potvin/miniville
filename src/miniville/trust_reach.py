@@ -42,3 +42,20 @@ def social_reach(
         }
         for r in rows
     ]
+
+
+def reach_summary(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 10,
+    min_trust: float = 60.0,
+) -> dict[str, Any]:
+    """Summarize outgoing social reach and highlight the top connector."""
+    items = social_reach(conn, limit=limit, min_trust=min_trust)
+    avg_allies = round(sum(int(it["ally_count"]) for it in items) / len(items), 2) if items else 0.0
+    return {
+        "total": len(items),
+        "avg_allies": avg_allies,
+        "top_connector": items[0] if items else None,
+        "residents": items,
+    }
