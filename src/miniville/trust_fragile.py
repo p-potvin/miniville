@@ -62,3 +62,21 @@ def fragile_ties(
         }
         for r in rows
     ]
+
+
+def fragile_summary(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 15,
+    min_trust: float = 60.0,
+    max_reliability: float = 45.0,
+) -> dict[str, Any]:
+    """Summarize fragile high-trust/low-reliability ties and count loan defaults."""
+    items = fragile_ties(conn, limit=limit, min_trust=min_trust, max_reliability=max_reliability)
+    default_count = sum(1 for it in items if it.get("has_loan_default"))
+    return {
+        "total": len(items),
+        "loan_default_count": default_count,
+        "most_fragile": items[0] if items else None,
+        "ties": items,
+    }
