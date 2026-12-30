@@ -46,12 +46,28 @@ def ensure_gossip_schema(conn: sqlite3.Connection) -> None:
     )
 
 
+NEGATIVE_PREFIXES = (
+    "slander",
+    "favor_declined",
+    "loan_default",
+    "crime_victim",
+    "hardship_flareup",
+    "hardship_price_squeeze",
+)
+POSITIVE_PREFIXES = (
+    "favor_repaid",
+    "mentorship_graduated",
+    "pantry_split",
+    "pantry_praise",
+)
+
+
 def _classify_reason(reason: str) -> tuple[str, float, float] | None:
     if not reason:
         return None
-    if reason.startswith("slander") or reason.startswith("favor_declined"):
+    if any(reason.startswith(p) for p in NEGATIVE_PREFIXES):
         return ("negative", NEGATIVE_RIPPLE, NEGATIVE_GRUDGE_RIPPLE)
-    if reason.startswith("favor_repaid") or reason.startswith("mentorship_graduated"):
+    if any(reason.startswith(p) for p in POSITIVE_PREFIXES):
         return ("positive", POSITIVE_RIPPLE, 0.0)
     return None
 
