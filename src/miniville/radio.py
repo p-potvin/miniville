@@ -324,6 +324,17 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
     try:
+        from . import clique_morale
+        ms = clique_morale.clique_morale_summary(conn, limit=10)
+        low = ms.get("lowest_circle")
+        if low and float(low.get("morale_score", 100.0)) < 45.0:
+            lines.append(
+                f"Circle Morale: {low['name']} strained at {low['morale_score']}/100 "
+                f"(avg grudge {low['avg_grudge']})."
+            )
+    except Exception:
+        pass
+    try:
         from . import trust_history
         hist = trust_history.history_summary(conn, limit=14)
         if hist["days_recorded"] >= 2:

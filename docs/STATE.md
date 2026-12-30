@@ -2,13 +2,13 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Wed, 30 Dec 2026 04:36
+Last updated: Wed, 30 Dec 2026 05:41
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v4.78` — 4 distinct features batch: graduated `mentorships` weight in `social_influence.top_social_pillars`, `same_clique` tag & `+2.0` heat boost in `trust_hotspots.feud_hotspots`, `alliances_summary` in `household_visitors.py`, and `coalitions_summary` in `trust_coalitions.py`.
-- **Test baseline:** `671 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v4.82` — 4 distinct features batch: active/graduated `mentorships` & `clique_rivalries` counts in `relation_health.py`, `isolation_summary` in `trust_isolated.py`, `🤝 ALLIANCE` alert on TV ticker (`tv.py`), and `Circle Morale:` bulletin on WMNV radio (`radio.py`).
+- **Test baseline:** `675 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
