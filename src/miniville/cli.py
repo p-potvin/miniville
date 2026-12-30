@@ -2182,8 +2182,9 @@ def cmd_relation_coalitions(args) -> int:
         return 0
     print(f"Shared-Rival Coalitions (limit {args.limit}, min_grudge {args.min_grudge}):")
     for r in rows:
+        tag = " [clique pile-on]" if r.get("same_clique") else " [shared rival]"
         print(
-            f"  - {r['a_name']} + {r['b_name']} vs {r['target_name']} "
+            f"  - {r['a_name']} + {r['b_name']} vs {r['target_name']}{tag} "
             f"(combined={r['combined_grudge']:.1f}: {r['a_grudge']:.1f} + {r['b_grudge']:.1f})"
         )
     return 0
