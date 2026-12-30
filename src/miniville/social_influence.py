@@ -99,6 +99,17 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
         LIMIT 60
         """,
     )
+    mentor_counts = _safe_map(
+        conn,
+        """
+        SELECT mentor_id, COUNT(*) AS n
+        FROM mentorships
+        WHERE status = 'graduated'
+        GROUP BY mentor_id
+        ORDER BY n DESC
+        LIMIT 60
+        """,
+    )
 
     candidate_ids = list(
         set(trust_counts)
@@ -107,6 +118,7 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
         | set(pantry_counts)
         | set(civic_counts)
         | set(rescue_counts)
+        | set(mentor_counts)
     )
     if not candidate_ids:
         return []
@@ -126,7 +138,12 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
         pantry_given = int(pantry_counts.get(aid, 0))
         civic_backings = int(civic_counts.get(aid, 0))
         brigade_rescues = int(rescue_counts.get(aid, 0))
-        civic_bonus = min(9.0, civic_backings * 3.0) + min(7.5, brigade_rescues * 2.5)
+        mentorships_graduated = int(mentor_counts.get(aid, 0))
+        civic_bonus = (
+            min(9.0, civic_backings * 3.0)
+            + min(7.5, brigade_rescues * 2.5)
+            + min(6.0, mentorships_graduated * 2.0)
+        )
         loan_defaults = int(default_counts.get(aid, 0))
         penalty = min(9.0, loan_defaults * 3.0)
         score = round(
@@ -151,6 +168,7 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
             "pantry_splits_given": pantry_given,
             "civic_backings": civic_backings,
             "brigade_rescues": brigade_rescues,
+            "mentorships_graduated": mentorships_graduated,
             "loan_defaults": loan_defaults,
             "social_capital": score,
         })
