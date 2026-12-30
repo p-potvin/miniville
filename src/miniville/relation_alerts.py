@@ -164,7 +164,22 @@ def relation_storylines(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
 
+    morale_alert = None
+    try:
+        from . import clique_morale
+        ms = clique_morale.clique_morale_summary(conn, limit=10)
+        low = ms.get("lowest_circle")
+        if low and float(low.get("morale_score", 100.0)) < 45.0:
+            morale_alert = low
+            headlines.append(
+                f"Circle Morale: {low['name']} strained at {low['morale_score']}/100 "
+                f"(avg grudge {low['avg_grudge']})."
+            )
+    except Exception:
+        pass
+
     return {
+        "morale_alert": morale_alert,
         "top_coalition": top_coalition,
         "top_gossip_buzz": top_gossip_buzz,
         "latest_boycott": latest_boycott,
