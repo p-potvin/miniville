@@ -323,6 +323,20 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
             )
     except Exception:
         pass
+    try:
+        from . import trust_history
+        hist = trust_history.history_summary(conn, limit=14)
+        if hist["days_recorded"] >= 2:
+            latest = hist["series"][-1]
+            delta = hist["delta_cohesion"]
+            sign = "+" if delta >= 0 else ""
+            lines.append(
+                f"Trust Trend: cohesion {sign}{delta} over {hist['days_recorded']}d "
+                f"({int(latest.get('gossip_items_7d') or 0)} gossip 7d, "
+                f"{int(latest.get('active_boycotts') or 0)} boycott(s))."
+            )
+    except Exception:
+        pass
     return {
         "station": "WMNV 94.3 FM",
         "bulletins": lines,
