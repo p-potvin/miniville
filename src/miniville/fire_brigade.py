@@ -159,6 +159,30 @@ def run_brigade_drills(conn: sqlite3.Connection, tick: int,
         emit(conn, tick, "life_event", place_id=pid, a=lid, importance=NOTABLE,
              text=f"led the Volunteer Fire Brigade rebuild crew at {closed_biz['name']}, speeding its reopening to Day {new_reopen + 1}",
              tag="brigade_rebuild_aid", venue=closed_biz["name"])
+        try:
+            from . import gossip, trust_ledger
+            gossip.ensure_gossip_schema(conn)
+            trust_ledger.ensure_trust_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 2, 2.5, ?)""",
+                (
+                    day,
+                    lid,
+                    lid,
+                    f"{lead['name']} led the Fire Brigade rebuild crew at {closed_biz['name']}",
+                ),
+            )
+            for mate in mids[:3]:
+                if mate != lid:
+                    trust_ledger.adjust_trust(
+                        conn, mate, lid, day=day,
+                        trust_delta=2.5, reliability_delta=2.0,
+                        reason="brigade_rebuild",
+                    )
+        except Exception:
+            pass
         remember(conn, lid, tick,
                  f"Our Fire Brigade crew helped rebuild {closed_biz['name']} ahead of schedule!",
                  kind="personal", importance=4)
