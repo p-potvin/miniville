@@ -7,6 +7,7 @@ Last updated: Wed, 30 Dec 2026 16:07
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
+- **Live runtime:** `greencloud-panopticam` (`100.105.177.10:8751`, systemd `miniville.service`, tailnet-only behind `https://miniville.vaultwares.ca`; deploy via `deploy/deploy.sh`).
 - **Latest completed milestone:** `v5.26` — 4 distinct features batch: `morale_headline` (`clique_morale.py`), `solidarity_headline` (`household_solidarity.py`), `fragile_headline` (`trust_fragile.py`), and `dyads_headline` (`trust_dyads.py`).
 - **Test baseline:** `743 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).

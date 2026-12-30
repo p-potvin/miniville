@@ -1,0 +1,25 @@
+[Unit]
+Description=Miniville town observer and live simulation
+After=network-online.target tailscaled.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/srv/miniville
+EnvironmentFile=/etc/miniville/miniville.env
+Environment=PYTHONIOENCODING=utf-8
+Environment=MALLOC_ARENA_MAX=2
+ExecStart=/srv/miniville/.venv/bin/python -u -m miniville.cli serve --host 100.105.177.10 --port 8751 --live-step 8
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+ReadWritePaths=/var/lib/miniville /srv/miniville
+
+[Install]
+WantedBy=multi-user.target
