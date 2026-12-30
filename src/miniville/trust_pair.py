@@ -1,4 +1,4 @@
-"""O(1) indexed SQLite pairwise trust & relationship lookup (v2.27)."""
+"""O(1) indexed SQLite pairwise trust & relationship lookup (v2.27, v5.03)."""
 from __future__ import annotations
 
 import sqlite3
@@ -73,4 +73,29 @@ def inspect_pair(conn: sqlite3.Connection, a_id: int, b_id: int) -> dict[str, An
             if rel_row
             else None
         ),
+    }
+
+
+def pair_summary(conn: sqlite3.Connection, a_id: int, b_id: int) -> dict[str, Any]:
+    """Classify the pairwise dynamic and flag one-sided grudges."""
+    data = inspect_pair(conn, a_id, b_id)
+    ab = data["a_to_b"]
+    ba = data["b_to_a"]
+    g_ab = float(ab["grudge"])
+    g_ba = float(ba["grudge"])
+    has_secret_grudge = min(g_ab, g_ba) == 0.0 and max(g_ab, g_ba) >= 5.0
+
+    if ab["trust"] >= 65.0 and ba["trust"] >= 65.0 and g_ab == 0.0 and g_ba == 0.0:
+        status = "mutual_bond"
+    elif g_ab >= 5.0 and g_ba >= 5.0:
+        status = "mutual_feud"
+    elif data["asymmetry"] >= 15.0:
+        status = "lopsided"
+    else:
+        status = "neutral"
+
+    return {
+        **data,
+        "status": status,
+        "has_secret_grudge": has_secret_grudge,
     }
