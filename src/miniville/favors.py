@@ -157,6 +157,27 @@ def spouse_discovery(conn: sqlite3.Connection, tick: int, seed: str) -> int:
                 continue
             emit(conn, tick, "betrayal", a=spouse, b=cheater,
                  importance=MAJOR, with_id=fling)
+            trust_ledger.adjust_trust(
+                conn, spouse, cheater, day,
+                trust_delta=-35.0, reliability_delta=-25.0, grudge_delta=30.0,
+                reason="affair_betrayal",
+            )
+            trust_ledger.adjust_trust(
+                conn, spouse, fling, day,
+                trust_delta=-20.0, grudge_delta=20.0,
+                reason="affair_rival",
+            )
+            try:
+                from . import gossip
+                gossip.ensure_gossip_schema(conn)
+                conn.execute(
+                    """INSERT INTO gossip_items
+                       (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                       VALUES (?, ?, ?, 'negative', 3, -5.0, ?)""",
+                    (day, spouse, cheater, "Affair discovered — trust shattered."),
+                )
+            except Exception:
+                pass
             conn.execute(
                 "UPDATE agent_state SET mood='miserable', stress=min(100,stress+40) "
                 "WHERE agent_id=?", (spouse,))

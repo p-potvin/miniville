@@ -91,16 +91,39 @@ def most_influential(conn: sqlite3.Connection, n: int = 10) -> list[dict]:
 # --- slander ------------------------------------------------------------------
 
 
+def effective_slander_prob(conn: sqlite3.Connection) -> float:
+    """Amplify slander odds during brownouts (+25%) and severe weather (+25%)."""
+    mult = 1.0
+    try:
+        urow = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if urow and urow["grid_status"] == "brownout":
+            mult += 0.25
+    except sqlite3.OperationalError:
+        pass
+    try:
+        wrow = conn.execute(
+            "SELECT severity FROM weather_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if wrow and wrow["severity"] is not None and int(wrow["severity"]) >= 2:
+            mult += 0.25
+    except sqlite3.OperationalError:
+        pass
+    return SLANDER_P_DAY * min(2.0, mult)
+
+
 def slanders(conn: sqlite3.Connection, tick: int, seed: str) -> int:
     """A rival talks about you, and it carries as far as they are connected."""
     day = day_of(tick)
+    p_slander = effective_slander_prob(conn)
     rivals = conn.execute(
         """SELECT a_id, b_id FROM relationships WHERE affinity <= ?""",
         (RIVAL_AFFINITY,)).fetchall()
     told = 0
     for rel in rivals:
         r = rng_for(seed, "slander", rel["a_id"], rel["b_id"], day)
-        if r.random() >= SLANDER_P_DAY:
+        if r.random() >= p_slander:
             continue
         speaker, target = rel["a_id"], rel["b_id"]
         if r.random() < 0.5:
@@ -118,9 +141,23 @@ def slanders(conn: sqlite3.Connection, tick: int, seed: str) -> int:
         trust_ledger.adjust_trust(conn, target, speaker, day,
                                   trust_delta=-8.0, reliability_delta=-4.0,
                                   grudge_delta=6.0 + min(4.0, bite), reason="slander")
+        slander_text = (
+            f"{by.get(speaker, 'someone')} has been telling people about "
+            f"{by.get(target, 'someone')}"
+        )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'negative', ?, -3.0, ?)""",
+                (day, speaker, target, max(1, min(10, reach // 10 + 1)), slander_text),
+            )
+        except Exception:
+            pass
         emit(conn, tick, "town_event", a=speaker, b=target, importance=MAJOR,
-             text=f"{by.get(speaker, 'someone')} has been telling people about "
-                  f"{by.get(target, 'someone')}", tag="slander",
+             text=slander_text, tag="slander",
              bite=bite, reach=reach)
         told += 1
     return told

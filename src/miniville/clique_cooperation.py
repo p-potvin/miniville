@@ -75,5 +75,17 @@ def maybe_clique_cooperation(conn: sqlite3.Connection, day: int) -> dict[str, An
         for r in conn.execute("SELECT id, name FROM social_cliques WHERE id IN (?, ?)", (ca, cb)).fetchall()
     }
     summary = f"{names.get(ca, f'Circle {ca}')} and {names.get(cb, f'Circle {cb}')} deepened friendly ties ({len(bridges)} bridge links)."
+    if bridges:
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, clique_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, ?, 'positive', ?, 1.0, ?)""",
+                (int(day), int(bridges[0]["a_id"]), int(bridges[0]["b_id"]), ca, len(bridges), summary),
+            )
+        except Exception:
+            pass
     emit(conn, day * TICKS_PER_DAY, "clique_friendship", importance=NOTABLE, summary=summary)
     return {"cooperated": True, "clique_a": ca, "clique_b": cb, "bridges": len(bridges), "summary": summary}
