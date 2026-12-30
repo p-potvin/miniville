@@ -34,7 +34,7 @@ def daily_broker_mediation(conn: sqlite3.Connection, day: int) -> dict[str, Any]
 
         edge = conn.execute(
             """
-            SELECT t.a_id, t.b_id, a.name AS a_name, b.name AS b_name, t.grudge
+            SELECT t.a_id, t.b_id, ma.clique_id AS clique_a_id, a.name AS a_name, b.name AS b_name, t.grudge
             FROM trust_scores t
             JOIN clique_members ma ON ma.agent_id = t.a_id
             JOIN social_cliques sa ON sa.id = ma.clique_id AND sa.day = ?
@@ -74,9 +74,9 @@ def daily_broker_mediation(conn: sqlite3.Connection, day: int) -> dict[str, Any]
         gossip.ensure_gossip_schema(conn)
         conn.execute(
             """INSERT INTO gossip_items
-               (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
-               VALUES (?, ?, ?, 'positive', 2, 1.5, ?)""",
-            (int(day), a_id, broker_id, summary),
+               (day, source_id, subject_id, clique_id, sentiment, reach_count, trust_delta, summary)
+               VALUES (?, ?, ?, ?, 'positive', 2, 1.5, ?)""",
+            (int(day), a_id, broker_id, int(edge["clique_a_id"]), summary),
         )
     except Exception:
         pass
