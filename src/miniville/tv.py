@@ -1030,6 +1030,25 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
     except Exception:
         pass
 
+    # Strained circle morale alert (v4.70)
+    try:
+        from . import clique_morale
+        ms = clique_morale.clique_morale_summary(conn, limit=10)
+        low = ms.get("lowest_circle")
+        if low and float(low.get("morale_score", 100.0)) < 45.0:
+            items.append({
+                "badge": "📉 CIRCLE MORALE",
+                "text": (
+                    f"{low['name']} morale down to {low['morale_score']}/100 "
+                    f"(avg grudge {low['avg_grudge']})"
+                ),
+                "agent_id": None,
+                "place_id": None,
+                "kind": "circle_morale",
+            })
+    except Exception:
+        pass
+
     # Shared-rival / clique pile-on coalition alert (v4.40)
     try:
         from . import trust_coalitions

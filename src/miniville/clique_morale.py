@@ -117,3 +117,24 @@ def clique_morale_snapshot(conn: sqlite3.Connection, limit: int = 15) -> list[di
 
     out.sort(key=lambda x: (-x["morale_score"], x["clique_id"]))
     return out
+
+
+def clique_morale_summary(conn: sqlite3.Connection, limit: int = 15) -> dict[str, Any]:
+    """Return aggregate morale stats highlighting the warmest and most strained circles."""
+    items = clique_morale_snapshot(conn, limit=limit)
+    if not items:
+        return {
+            "count": 0,
+            "avg_morale": 0.0,
+            "top_circle": None,
+            "lowest_circle": None,
+            "items": [],
+        }
+    avg_morale = round(sum(float(it["morale_score"]) for it in items) / len(items), 1)
+    return {
+        "count": len(items),
+        "avg_morale": avg_morale,
+        "top_circle": items[0],
+        "lowest_circle": items[-1],
+        "items": items,
+    }

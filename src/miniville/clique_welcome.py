@@ -67,6 +67,26 @@ def daily_clique_inductions(conn: sqlite3.Connection, day: int) -> dict[str, Any
             (cid, aid),
         )
         conn.execute("UPDATE social_cliques SET size = size + 1 WHERE id = ?", (cid,))
+        try:
+            from . import trust_ledger
+            sponsor_rows = conn.execute(
+                """SELECT cm.agent_id AS sponsor_id
+                   FROM clique_members cm
+                   JOIN trust_scores t ON t.a_id = ? AND t.b_id = cm.agent_id
+                   WHERE cm.clique_id = ? AND cm.agent_id != ?
+                     AND t.trust >= ? AND t.grudge = 0
+                   ORDER BY t.trust DESC
+                   LIMIT 2""",
+                (aid, cid, aid, MIN_TRUST_TO_JOIN),
+            ).fetchall()
+            for sr in sponsor_rows:
+                trust_ledger.adjust_trust(
+                    conn, int(sr["sponsor_id"]), aid, day,
+                    trust_delta=1.5, reliability_delta=1.0,
+                    reason="clique_welcome",
+                )
+        except Exception:
+            pass
         summary = f"{row['agent_name']} joined {row['clique_name']} ({row['sponsors']} sponsors)."
         try:
             from . import gossip
