@@ -1030,6 +1030,26 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
     except Exception:
         pass
 
+    # Shared-rival / clique pile-on coalition alert (v4.40)
+    try:
+        from . import trust_coalitions
+        coals = trust_coalitions.shared_rival_coalitions(conn, limit=3)
+        if coals:
+            top_c = next((c for c in coals if c.get("same_clique")), coals[0])
+            tag = "clique pile-on" if top_c.get("same_clique") else "shared rival"
+            items.append({
+                "badge": "⚔️ COALITION",
+                "text": (
+                    f"{top_c['a_name']} & {top_c['b_name']} vs {top_c['target_name']} "
+                    f"({tag}, grudge {top_c['combined_grudge']:.0f})"
+                ),
+                "agent_id": int(top_c["target_id"]),
+                "place_id": None,
+                "kind": "coalition",
+            })
+    except Exception:
+        pass
+
     # Latest civic guarantee / peace bond alert (v4.34)
     try:
         cg = conn.execute(
