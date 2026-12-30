@@ -364,6 +364,13 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
     try:
+        from . import social_influence
+        pillar_hl = social_influence.social_pillars_headline(conn, limit=3)
+        if pillar_hl:
+            lines.append(pillar_hl)
+    except Exception:
+        pass
+    try:
         from . import trust_history
         hist = trust_history.history_summary(conn, limit=14)
         if hist["days_recorded"] >= 2:
