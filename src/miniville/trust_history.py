@@ -1,4 +1,4 @@
-"""Daily Social Health Snapshots (v1.24, v4.60).
+"""Daily Social Health Snapshots (v1.24, v4.60, v5.28).
 
 Stores one compact row per day in `social_health_log` (~365 rows/year) so
 the UI, TV director, and CLI can chart multi-year village trust, grudge,
@@ -133,3 +133,17 @@ def history_summary(conn: sqlite3.Connection, limit: int = 30) -> dict[str, Any]
         "delta_cohesion": delta_cohesion,
         "series": series,
     }
+
+
+def history_headline(conn: sqlite3.Connection, limit: int = 30) -> str | None:
+    """Return a concise observer headline summarizing multi-day social health trend."""
+    hist = history_summary(conn, limit=limit)
+    if hist["days_recorded"] < 2:
+        return None
+    latest = hist["series"][-1]
+    sign = "+" if hist["delta_cohesion"] >= 0 else ""
+    return (
+        f"Trust trend: {sign}{hist['delta_cohesion']:.1f} cohesion over {hist['days_recorded']}d "
+        f"({int(latest.get('gossip_items_7d') or 0)} gossip 7d, "
+        f"{int(latest.get('active_boycotts') or 0)} boycott(s))."
+    )
