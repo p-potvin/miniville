@@ -49,19 +49,44 @@ def feud_hotspots(
            LIMIT ?""",
         (floor, floor, lim),
     ).fetchall()
-    return [
-        {
-            "a_id": int(r["a_id"]),
+    cday = None
+    try:
+        crow = conn.execute("SELECT MAX(day) AS d FROM social_cliques").fetchone()
+        if crow and crow["d"] is not None:
+            cday = int(crow["d"])
+    except sqlite3.OperationalError:
+        pass
+
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        aid, bid = int(r["a_id"]), int(r["b_id"])
+        same_clique = False
+        if cday is not None:
+            try:
+                hit = conn.execute(
+                    """SELECT 1 FROM clique_members ma
+                       JOIN clique_members mb ON mb.clique_id = ma.clique_id
+                       JOIN social_cliques sc ON sc.id = ma.clique_id AND sc.day = ?
+                       WHERE ma.agent_id = ? AND mb.agent_id = ? LIMIT 1""",
+                    (cday, aid, bid),
+                ).fetchone()
+                same_clique = hit is not None
+            except sqlite3.OperationalError:
+                pass
+        heat = round(float(r["heat_score"]) + (2.0 if same_clique else 0.0), 2)
+        out.append({
+            "a_id": aid,
             "a_name": str(r["a_name"]),
-            "b_id": int(r["b_id"]),
+            "b_id": bid,
             "b_name": str(r["b_name"]),
             "trust": float(r["trust"]),
             "grudge": float(r["grudge"]),
             "reverse_grudge": float(r["reverse_grudge"]),
             "mutual_feud": bool(r["mutual_feud"]),
             "hardship_linked": bool(r["hardship_linked"]),
-            "heat_score": float(r["heat_score"]),
+            "same_clique": same_clique,
+            "heat_score": heat,
             "reason": str(r["reason"]),
-        }
-        for r in rows
-    ]
+        })
+    out.sort(key=lambda x: (-x["heat_score"], -int(x["mutual_feud"]), x["a_id"]))
+    return out
