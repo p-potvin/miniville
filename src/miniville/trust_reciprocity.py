@@ -49,3 +49,15 @@ def find_trust_asymmetries(conn: sqlite3.Connection, limit: int = 10) -> list[di
         )
         out.append(item)
     return out
+
+
+def betrayal_risk_summary(conn: sqlite3.Connection, limit: int = 10) -> dict[str, Any]:
+    """Summarize sharp trust asymmetries and flag pairs with a secret reverse grudge."""
+    items = find_trust_asymmetries(conn, limit=limit)
+    secret_grudges = sum(1 for it in items if float(it.get("b_grudge") or 0.0) >= 5.0)
+    return {
+        "total": len(items),
+        "secret_grudge_count": secret_grudges,
+        "top_risk": items[0] if items else None,
+        "pairs": items,
+    }

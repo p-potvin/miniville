@@ -55,3 +55,21 @@ def dormant_ties(
         }
         for r in rows
     ]
+
+
+def dormant_summary(
+    conn: sqlite3.Connection,
+    *,
+    current_day: int | None = None,
+    min_age_days: int = 14,
+    limit: int = 15,
+) -> dict[str, Any]:
+    """Summarize dormant trust ties and count those still carrying a grudge."""
+    items = dormant_ties(conn, current_day=current_day, min_age_days=min_age_days, limit=limit)
+    with_grudge = sum(1 for it in items if float(it.get("grudge") or 0.0) >= 1.0)
+    return {
+        "total": len(items),
+        "with_grudge_count": with_grudge,
+        "oldest_tie": items[0] if items else None,
+        "ties": items,
+    }

@@ -185,7 +185,23 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
     except Exception:
         pass
 
+    betrayal_risk = None
+    try:
+        from . import trust_reciprocity
+        br = trust_reciprocity.betrayal_risk_summary(conn, limit=5)
+        if br["secret_grudge_count"] >= 1 and br["top_risk"]:
+            betrayal_risk = br
+            top = br["top_risk"]
+            headlines.append(
+                f"Trust Gap: {top['truster_name']} trusts {top['target_name']} "
+                f"(+{top['trust_gap']:.0f} gap) despite a secret grudge "
+                f"({br['secret_grudge_count']} pair(s) at risk)."
+            )
+    except Exception:
+        pass
+
     return {
+        "betrayal_risk": betrayal_risk,
         "trust_trend": trust_trend,
         "top_coalition": top_coalition,
         "boycotts_active": boycotts_active,
