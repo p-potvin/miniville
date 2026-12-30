@@ -1,4 +1,4 @@
-"""Bounded SQLite ranking of most polarizing/controversial residents (v2.51)."""
+"""Bounded SQLite ranking of most polarizing/controversial residents (v2.51, v5.08)."""
 from __future__ import annotations
 
 import sqlite3
@@ -62,3 +62,21 @@ def polarity_summary(
         "most_polarizing": items[0] if items else None,
         "residents": items,
     }
+
+
+def polarity_headline(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 10,
+    min_raters: int = 2,
+) -> str | None:
+    """Return a concise observer headline when a resident has trust spread >= 30."""
+    summary = polarity_summary(conn, limit=limit, min_raters=min_raters)
+    top = summary.get("most_polarizing")
+    if not top or float(top.get("spread") or 0.0) < 30.0:
+        return None
+    return (
+        f"Town divided on {top['name']}: trust ranges from "
+        f"{top['min_trust']:.0f} to {top['max_trust']:.0f} "
+        f"(spread {top['spread']:.0f} across {top['raters']} raters)."
+    )
