@@ -290,6 +290,17 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
             )
     except Exception:
         pass
+    try:
+        from . import gossip_pulse
+        pulse = gossip_pulse.gossip_reputation_pulse(conn, limit=1)
+        if pulse:
+            top = pulse[0]
+            lines.append(
+                f"Gossip Buzz: {top['name']} is {top['tone']} "
+                f"({top['mentions']} mention(s), reach {top['total_reach']})."
+            )
+    except Exception:
+        pass
     return {
         "station": "WMNV 94.3 FM",
         "bulletins": lines,
