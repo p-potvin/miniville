@@ -1,4 +1,4 @@
-"""Bounded SQLite shared-rival coalition detector (v2.59)."""
+"""Bounded SQLite shared-rival coalition detector (v2.59, v5.15)."""
 from __future__ import annotations
 
 import sqlite3
@@ -92,3 +92,21 @@ def coalitions_summary(
         "top_coalition": top,
         "items": items,
     }
+
+
+def coalition_headline(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 10,
+    min_grudge: float = 10.0,
+) -> str | None:
+    """Return a concise observer headline for the top shared-rival coalition."""
+    summary = coalitions_summary(conn, limit=limit, min_grudge=min_grudge)
+    top = summary.get("top_coalition")
+    if not top:
+        return None
+    kind = "clique pile-on" if top.get("same_clique") else "shared rival"
+    return (
+        f"Coalition ({kind}): {top['a_name']} and {top['b_name']} "
+        f"target {top['target_name']} (combined grudge {top['combined_grudge']:.0f})."
+    )

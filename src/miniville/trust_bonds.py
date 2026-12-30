@@ -1,4 +1,4 @@
-"""Bounded SQLite mutual-bond finder for strongest reciprocal allies (v2.75)."""
+"""Bounded SQLite mutual-bond finder for strongest reciprocal allies (v2.75, v5.17)."""
 from __future__ import annotations
 
 import sqlite3
@@ -71,3 +71,21 @@ def bonds_summary(
         "strongest_bond": items[0] if items else None,
         "bonds": items,
     }
+
+
+def bonds_headline(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 15,
+    min_trust: float = 65.0,
+    max_grudge: float = 5.0,
+) -> str | None:
+    """Return a concise observer headline for the strongest mutual bond in town."""
+    summary = bonds_summary(conn, limit=limit, min_trust=min_trust, max_grudge=max_grudge)
+    top = summary.get("strongest_bond")
+    if not top:
+        return None
+    return (
+        f"Strongest bond: {top['a_name']} & {top['b_name']} "
+        f"(avg trust {top['avg_trust']:.0f}, strength {top['bond_strength']:.1f})."
+    )

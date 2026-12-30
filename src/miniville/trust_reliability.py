@@ -1,4 +1,4 @@
-"""Bounded SQLite ranking of living residents by incoming reliability (v2.31)."""
+"""Bounded SQLite ranking of living residents by incoming reliability (v2.31, v5.18)."""
 from __future__ import annotations
 
 import sqlite3
@@ -64,3 +64,16 @@ def reliability_summary(conn: sqlite3.Connection, *, limit: int = 10) -> dict[st
         "most_reliable": ranks["most_reliable"],
         "least_reliable": ranks["least_reliable"],
     }
+
+
+def reliability_headline(conn: sqlite3.Connection, *, limit: int = 10) -> str | None:
+    """Return a concise observer headline when reliability spread >= 20 points."""
+    summary = reliability_summary(conn, limit=limit)
+    top = summary.get("top_reliable")
+    bottom = summary.get("bottom_reliable")
+    if not top or not bottom or float(summary.get("spread") or 0.0) < 20.0:
+        return None
+    return (
+        f"Reliability gap: {top['name']} ({top['avg_reliability']:.0f}) vs "
+        f"{bottom['name']} ({bottom['avg_reliability']:.0f}, spread {summary['spread']:.0f})."
+    )

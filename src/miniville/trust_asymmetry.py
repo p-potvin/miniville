@@ -1,4 +1,4 @@
-"""Bounded SQLite query for the most asymmetric/lopsided trust pairs (v2.39)."""
+"""Bounded SQLite query for the most asymmetric/lopsided trust pairs (v2.39, v5.16)."""
 from __future__ import annotations
 
 import sqlite3
@@ -68,3 +68,20 @@ def asymmetry_summary(
         "widest_gap": items[0] if items else None,
         "pairs": items,
     }
+
+
+def asymmetry_headline(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 15,
+    min_gap: float = 15.0,
+) -> str | None:
+    """Return a concise observer headline when a severe trust gap (gap >= 30) exists."""
+    summary = asymmetry_summary(conn, limit=limit, min_gap=min_gap)
+    top = summary.get("widest_gap")
+    if not top or float(top.get("gap") or 0.0) < 30.0:
+        return None
+    return (
+        f"Lopsided bond: {top['a_name']} vs {top['b_name']} "
+        f"(gap {top['gap']:.0f}; {top['more_trusting']} trusts more)."
+    )
