@@ -1,4 +1,4 @@
-"""Bounded SQLite detector for high-trust, low-reliability fragile ties (v2.79)."""
+"""Bounded SQLite detector for high-trust, low-reliability fragile ties (v2.79, v5.25)."""
 from __future__ import annotations
 
 import sqlite3
@@ -80,3 +80,28 @@ def fragile_summary(
         "most_fragile": items[0] if items else None,
         "ties": items,
     }
+
+
+def fragile_headline(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 15,
+    min_trust: float = 60.0,
+    max_reliability: float = 45.0,
+) -> str | None:
+    """Return a concise observer headline for the most fragile tie."""
+    summary = fragile_summary(
+        conn, limit=limit, min_trust=min_trust, max_reliability=max_reliability
+    )
+    top = summary.get("most_fragile")
+    if not top:
+        return None
+    loan_note = (
+        f", {summary['loan_default_count']} loan default(s)"
+        if int(summary.get("loan_default_count") or 0) > 0
+        else ""
+    )
+    return (
+        f"Fragile tie: {top['a_name']} -> {top['b_name']} "
+        f"(gap {top['fragility_gap']:.0f}{loan_note})."
+    )

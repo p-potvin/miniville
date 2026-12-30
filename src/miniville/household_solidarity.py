@@ -1,4 +1,4 @@
-"""Internal Household Solidarity Index (v1.40).
+"""Internal Household Solidarity Index (v1.40, v5.24).
 
 Zero new tables, strictly bounded SQLite read-only aggregation computing
 internal cohesion (average intra-household affinity and trust) across
@@ -79,6 +79,21 @@ def solidarity_summary(conn: sqlite3.Connection) -> dict[str, Any]:
         "most_strained": items[-1] if len(items) >= 2 else None,
         "households": items,
     }
+
+
+def solidarity_headline(conn: sqlite3.Connection) -> str | None:
+    """Return a concise observer headline summarizing household solidarity."""
+    s = solidarity_summary(conn)
+    if not s["strongest"]:
+        return None
+    top = s["strongest"]
+    if s["most_strained"]:
+        low = s["most_strained"]
+        return (
+            f"Households: {top['household_name']} warmest ({top['solidarity_score']}), "
+            f"{low['household_name']} most strained ({low['solidarity_score']})."
+        )
+    return f"Households: {top['household_name']} leads solidarity ({top['solidarity_score']})."
 
 
 def household_wellbeing_snapshot(conn: sqlite3.Connection, limit: int = 5) -> dict[str, Any]:

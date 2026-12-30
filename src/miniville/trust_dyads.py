@@ -1,4 +1,4 @@
-"""Bounded SQLite self-join helper for strongest mutual bonds & rivalries (v2.15)."""
+"""Bounded SQLite self-join helper for strongest mutual bonds & rivalries (v2.15, v5.26)."""
 from __future__ import annotations
 
 import sqlite3
@@ -66,3 +66,21 @@ def dyads_summary(conn: sqlite3.Connection, *, limit: int = 10) -> dict[str, Any
         "strongest_bonds": dyads["strongest_bonds"],
         "hottest_rivalries": active_rivals,
     }
+
+
+def dyads_headline(conn: sqlite3.Connection, *, limit: int = 10) -> str | None:
+    """Return a concise observer headline for the hottest rivalry or top bond."""
+    s = dyads_summary(conn, limit=limit)
+    if s["hottest_rivalry"]:
+        r = s["hottest_rivalry"]
+        return (
+            f"Hottest mutual rivalry: {r['a_name']} vs {r['b_name']} "
+            f"(avg grudge {r['mutual_grudge']:.1f}, avg trust {r['mutual_trust']:.0f})."
+        )
+    if s["top_bond"]:
+        b = s["top_bond"]
+        return (
+            f"Top mutual bond: {b['a_name']} & {b['b_name']} "
+            f"(avg trust {b['mutual_trust']:.0f}, avg reliability {b['mutual_reliability']:.0f})."
+        )
+    return None
