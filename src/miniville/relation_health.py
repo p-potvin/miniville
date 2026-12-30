@@ -68,8 +68,16 @@ def social_health_metrics(conn: sqlite3.Connection) -> dict[str, Any]:
         1,
     )
 
+    active_boycotts = int(_safe_scalar(conn, "SELECT COUNT(*) FROM boycotts", default=0))
+    latest_gday = _safe_scalar(conn, "SELECT MAX(day) FROM gossip_items", default=None)
+    gossip_7d = int(_safe_scalar(
+        conn, "SELECT COUNT(*) FROM gossip_items WHERE day > ?", (int(latest_gday) - 7,), default=0
+    )) if latest_gday is not None else 0
+
     return {
         "living_adults": living_adults,
+        "active_boycotts": active_boycotts,
+        "gossip_items_7d": gossip_7d,
         "avg_trust": avg_trust,
         "avg_reliability": avg_rel,
         "grudge_pairs": grudge_pairs,

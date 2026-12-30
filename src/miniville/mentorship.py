@@ -311,6 +311,15 @@ def pair_mentors(conn: sqlite3.Connection, tick: int,
         remember(conn, aid, tick,
                  f"{mentor['name']} agreed to mentor me in {craft}.",
                  kind="personal", importance=3)
+        day = day_of(tick)
+        trust_ledger.adjust_trust(
+            conn, mid, aid, day,
+            trust_delta=3.0, reliability_delta=2.0, reason="mentorship_started",
+        )
+        trust_ledger.adjust_trust(
+            conn, aid, mid, day,
+            trust_delta=4.0, reliability_delta=2.0, reason="mentorship_started",
+        )
         paired += 1
 
     return paired
