@@ -2,13 +2,13 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Wed, 30 Dec 2026 06:02
+Last updated: Wed, 30 Dec 2026 07:45
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
-- **Latest completed milestone:** `v4.86` — 4 distinct features batch: `betrayal_risk_summary` in `trust_reciprocity.py`, `polarity_summary` in `trust_polarity.py`, `dormant_summary` in `trust_dormant.py`, and `betrayal_risk` & `Trust Gap:` headline in `gazette_brief.py`.
-- **Test baseline:** `679 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v4.90` — 4 distinct features batch: `mentorships` section in `trust_profile.resident_dossier`, `betrayal_risk` & `Trust Gap:` headline in `relation_alerts.py`, `⚠️ TRUST GAP` alert on TV ticker (`tv.py`), and `Trust Gap:` bulletin on WMNV radio (`radio.py`).
+- **Test baseline:** `683 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
