@@ -1,4 +1,4 @@
-"""Bounded SQLite detector for socially isolated living residents (v2.83)."""
+"""Bounded SQLite detector for socially isolated living residents (v2.83, v5.13)."""
 from __future__ import annotations
 
 import sqlite3
@@ -63,3 +63,22 @@ def isolation_summary(
         "most_isolated": items[0] if items else None,
         "residents": items,
     }
+
+
+def isolation_headline(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 15,
+    min_trust: float = 55.0,
+) -> str | None:
+    """Return a concise observer headline when any resident has zero trusted allies."""
+    summary = isolation_summary(conn, limit=limit, min_trust=min_trust)
+    top = summary.get("most_isolated")
+    if not top or int(summary.get("zero_ally_count") or 0) == 0:
+        return None
+    rival_note = f", {top['rival_count']} rival(s)" if int(top["rival_count"]) > 0 else ""
+    return (
+        f"Isolated: {top['name']} has 0 trusted allies "
+        f"(avg trust {top['avg_incoming_trust']:.0f}{rival_note}); "
+        f"{summary['zero_ally_count']} resident(s) total."
+    )
