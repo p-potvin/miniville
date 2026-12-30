@@ -1,4 +1,4 @@
-"""Asymmetric Trust & Betrayal Risk Detector (v1.44).
+"""Asymmetric Trust & Betrayal Risk Detector (v1.44, v5.09).
 
 Zero new tables, strictly bounded SQLite self-join (`LIMIT <= 15`) spotting
 sharp one-sided trust imbalances where resident A trusts B markedly more
@@ -61,3 +61,20 @@ def betrayal_risk_summary(conn: sqlite3.Connection, limit: int = 10) -> dict[str
         "top_risk": items[0] if items else None,
         "pairs": items,
     }
+
+
+def betrayal_headline(conn: sqlite3.Connection, limit: int = 10) -> str | None:
+    """Return a concise observer headline for the sharpest asymmetric trust pair."""
+    summary = betrayal_risk_summary(conn, limit=limit)
+    top = summary.get("top_risk")
+    if not top:
+        return None
+    suffix = (
+        f" (secret grudge {top['b_grudge']:.0f})"
+        if float(top.get("b_grudge") or 0.0) >= 5.0
+        else ""
+    )
+    return (
+        f"Lopsided trust: {top['truster_name']} -> {top['target_name']} "
+        f"(+{top['trust_gap']:.0f} gap{suffix})."
+    )
