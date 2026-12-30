@@ -1,4 +1,4 @@
-"""Per-Subject Gossip Reputation Pulse (v1.57, v4.64).
+"""Per-Subject Gossip Reputation Pulse (v1.57, v4.64, v5.29).
 
 Zero new tables, strictly bounded SQLite aggregation (`LIMIT <= 25`)
 returning the most-talked-about residents in recent `gossip_items` along
@@ -72,3 +72,25 @@ def gossip_buzz_summary(
         "top_embattled": embattled[0] if embattled else None,
         "items": items,
     }
+
+
+def gossip_buzz_headline(
+    conn: sqlite3.Connection,
+    since_day: int | None = None,
+    limit: int = 10,
+) -> str | None:
+    """Return a concise observer headline highlighting the top embattled or praised resident."""
+    s = gossip_buzz_summary(conn, since_day=since_day, limit=limit)
+    if s["top_embattled"]:
+        e = s["top_embattled"]
+        return (
+            f"Gossip buzz: {e['name']} is embattled "
+            f"({e['mentions']} mention(s), reach {e['total_reach']})."
+        )
+    if s["top_praised"]:
+        p = s["top_praised"]
+        return (
+            f"Gossip buzz: {p['name']} is praised "
+            f"({p['mentions']} mention(s), reach {p['total_reach']})."
+        )
+    return None
