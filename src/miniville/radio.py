@@ -265,6 +265,17 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
     try:
+        from . import trust_fragile
+        fs = trust_fragile.fragile_summary(conn, limit=5)
+        if fs["loan_default_count"] >= 1 and fs["most_fragile"]:
+            mf = fs["most_fragile"]
+            lines.append(
+                f"Fragile Tie: {mf['a_name']} -> {mf['b_name']} "
+                f"(gap {mf['fragility_gap']:.0f}, {fs['loan_default_count']} loan default(s))."
+            )
+    except Exception:
+        pass
+    try:
         from . import trust_reciprocity
         br = trust_reciprocity.betrayal_risk_summary(conn, limit=5)
         if br["secret_grudge_count"] >= 1 and br["top_risk"]:
