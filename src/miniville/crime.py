@@ -121,6 +121,21 @@ def _grudge(conn: sqlite3.Connection, victim: int, thief: int) -> None:
         conn, victim, thief, day=day,
         trust_delta=-8.0, reliability_delta=-6.0, grudge_delta=10.0, reason="crime_victim",
     )
+    try:
+        from . import gossip
+        gossip.ensure_gossip_schema(conn)
+        vn = conn.execute("SELECT name FROM agents WHERE id = ?", (victim,)).fetchone()
+        tn = conn.execute("SELECT name FROM agents WHERE id = ?", (thief,)).fetchone()
+        v_name = vn["name"] if vn else f"Resident #{victim}"
+        t_name = tn["name"] if tn else f"Resident #{thief}"
+        conn.execute(
+            """INSERT INTO gossip_items
+               (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+               VALUES (?, ?, ?, 'negative', 2, -2.0, ?)""",
+            (day, victim, thief, f"{v_name} accuses {t_name} of theft"),
+        )
+    except Exception:
+        pass
 
 
 def _pay(conn, cents: int, *, from_agent=None, to_agent=None,

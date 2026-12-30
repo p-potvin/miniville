@@ -49,7 +49,21 @@ def build_relation_digest(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
 
+    civic_backing = None
+    try:
+        from . import civic_guarantees
+        cg = civic_guarantees.guarantees_summary(conn)
+        if cg["loans_rescued"] or cg["peace_bonds_posted"]:
+            civic_backing = {
+                "loans_rescued": cg["loans_rescued"],
+                "peace_bonds_posted": cg["peace_bonds_posted"],
+                "total_backed_cents": cg["total_backed_cents"],
+            }
+    except Exception:
+        pass
+
     return {
+        "civic_backing": civic_backing,
         "health": health,
         "top_pillars": pillars,
         "household_solidarity": {
@@ -94,6 +108,13 @@ def format_relation_digest(digest: dict[str, Any]) -> str:
         if ce:
             parts.append("elevated theft risk")
         lines.append(f"Friction: {', '.join(parts)}")
+    cb = digest.get("civic_backing")
+    if cb:
+        lines.append(
+            f"Backing : {cb['loans_rescued']} loan(s) rescued, "
+            f"{cb['peace_bonds_posted']} peace bond(s) "
+            f"(${cb['total_backed_cents'] / 100:.2f} backed)"
+        )
     if digest["headlines"]:
         lines.append("Headlines:")
         for hl in digest["headlines"]:

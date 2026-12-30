@@ -355,6 +355,28 @@ def daily_courts(conn: sqlite3.Connection, day: int, seed: str = "miniville") ->
     )
     case_id = int(cur.lastrowid)
 
+    try:
+        from . import gossip
+        gossip.ensure_gossip_schema(conn)
+        if verdict == "restitution_ordered" and defendant_id is not None:
+            src_id = int(plaintiff_id) if plaintiff_id is not None else int(judge_id or defendant_id)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'negative', 2, -2.0, ?)""",
+                (day_i, src_id, int(defendant_id), summary),
+            )
+        elif verdict == "mediated_settlement" and judge_id is not None:
+            src_id = int(plaintiff_id) if plaintiff_id is not None else int(defendant_id)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 2, 1.5, ?)""",
+                (day_i, src_id, int(judge_id), summary),
+            )
+    except Exception:
+        pass
+
     hall = conn.execute(
         "SELECT id FROM places WHERE name = 'Town Hall' LIMIT 1"
     ).fetchone()
