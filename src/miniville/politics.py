@@ -245,6 +245,19 @@ def hold_election(conn: sqlite3.Connection, tick: int, seed: str) -> dict:
                 conn, x, y, day=day,
                 trust_delta=-3.0, grudge_delta=4.0, reason="election_rivalry",
             )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            w_name = by_id[winner]["name"]
+            l_name = by_id[loser]["name"]
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'negative', 2, -1.5, ?)""",
+                (day, loser, winner, f"Bitter race between {w_name} and {l_name} in {d}"),
+            )
+        except Exception:
+            pass
 
     set_meta(conn, "next_election_day", str(day + TERM_DAYS))
     summary = "; ".join(f"{s['name']} ({s['votes']} votes)" for s in seated)

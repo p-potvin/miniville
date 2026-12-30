@@ -168,6 +168,17 @@ def interact(conn: sqlite3.Connection, a: sqlite3.Row, b: sqlite3.Row,
     elif tone == "hostile":
         trust_ledger.adjust_trust(conn, a["id"], b["id"], day, trust_delta=-3.0, grudge_delta=2.5, reason="encounter_hostile")
         trust_ledger.adjust_trust(conn, b["id"], a["id"], day, trust_delta=-3.0, grudge_delta=2.5, reason="encounter_hostile")
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'negative', 1, -1.5, ?)""",
+                (day, a["id"], b["id"], f"{a['name']} and {b['name']} had a heated exchange"),
+            )
+        except Exception:
+            pass
     elif new_label != label and new_label == "friend":
         trust_ledger.adjust_trust(conn, a["id"], b["id"], day, trust_delta=3.0, reliability_delta=1.5, reason="became_friend")
         trust_ledger.adjust_trust(conn, b["id"], a["id"], day, trust_delta=3.0, reliability_delta=1.5, reason="became_friend")
