@@ -78,7 +78,18 @@ def build_relation_digest(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
 
+    morale_alert = None
+    try:
+        from . import clique_morale
+        ms = clique_morale.clique_morale_summary(conn, limit=10)
+        low = ms.get("lowest_circle")
+        if low and float(low.get("morale_score", 100.0)) < 45.0:
+            morale_alert = low
+    except Exception:
+        pass
+
     return {
+        "morale_alert": morale_alert,
         "civic_backing": civic_backing,
         "trend": trend,
         "health": health,
@@ -132,6 +143,12 @@ def format_relation_digest(digest: dict[str, Any]) -> str:
         if ce:
             parts.append("elevated theft risk")
         lines.append(f"Friction: {', '.join(parts)}")
+    ma = digest.get("morale_alert")
+    if ma:
+        lines.append(
+            f"Morale  : {ma['name']} strained at {ma['morale_score']}/100 "
+            f"(avg grudge {ma['avg_grudge']})"
+        )
     cb = digest.get("civic_backing")
     if cb:
         lines.append(
