@@ -1,4 +1,4 @@
-"""Per-Circle Cohesion & Morale Snapshot (v1.60).
+"""Per-Circle Cohesion & Morale Snapshot (v1.60, v5.23).
 
 Zero new tables, strictly bounded SQLite read-only aggregation (`LIMIT <= 15`)
 returning each active `social_cliques` circle's average internal trust,
@@ -138,3 +138,21 @@ def clique_morale_summary(conn: sqlite3.Connection, limit: int = 15) -> dict[str
         "lowest_circle": items[-1],
         "items": items,
     }
+
+
+def morale_headline(conn: sqlite3.Connection, limit: int = 15) -> str | None:
+    """Return a concise observer headline spotlighting strained or leading circle morale."""
+    summary = clique_morale_summary(conn, limit=limit)
+    if summary["count"] == 0:
+        return None
+    low = summary["lowest_circle"]
+    if low and float(low["morale_score"]) < 55.0:
+        return (
+            f"Circle morale strained: {low['name']} at {low['morale_score']}/100 "
+            f"(avg grudge {low['avg_grudge']})."
+        )
+    top = summary["top_circle"]
+    return (
+        f"Circle morale steady: {top['name']} leads at {top['morale_score']}/100 "
+        f"(avg {summary['avg_morale']}/100 across {summary['count']} circle(s))."
+    )
