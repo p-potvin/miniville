@@ -82,10 +82,22 @@ def daily_household_mediation(conn: sqlite3.Connection, day: int) -> dict[str, A
             "UPDATE relationships SET affinity = MIN(100.0, affinity + ?) WHERE a_id = ? AND b_id = ?",
             (AFFINITY_LIFT, lo, hi),
         )
+        summary = f"{row['a_name']} and {row['b_name']} talked things through at {row['hh_name']}."
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 1, 1.5, ?)""",
+                (day, a_id, b_id, summary),
+            )
+        except Exception:
+            pass
         emit(
             conn, day * TICKS_PER_DAY, "household_peace_talk",
             a=a_id, b=b_id, importance=NOTABLE,
-            summary=f"{row['a_name']} and {row['b_name']} talked things through at {row['hh_name']}.",
+            summary=summary,
         )
         talks += 1
 
