@@ -54,6 +54,25 @@ def daily_clique_exits(conn: sqlite3.Connection, day: int) -> dict[str, Any]:
         conn.execute("UPDATE social_cliques SET size = MAX(0, size - 1) WHERE id = ?", (cid,))
         ag = conn.execute("SELECT name FROM agents WHERE id = ?", (aid,)).fetchone()
         name = str(ag["name"]) if ag else f"Resident {aid}"
+        try:
+            from . import trust_ledger
+            peers = conn.execute(
+                "SELECT agent_id FROM clique_members WHERE clique_id = ? AND agent_id != ? "
+                "ORDER BY agent_id ASC LIMIT 3",
+                (cid, aid),
+            ).fetchall()
+            for pr in peers:
+                trust_ledger.adjust_trust(
+                    conn,
+                    int(pr["agent_id"]),
+                    aid,
+                    day=day,
+                    trust_delta=-1.5,
+                    reliability_delta=-1.0,
+                    reason="clique_exit",
+                )
+        except Exception:
+            pass
         emit(
             conn, day * TICKS_PER_DAY, "clique_exit",
             a=aid, importance=NOTABLE, clique_id=cid,

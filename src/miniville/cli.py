@@ -2338,6 +2338,57 @@ def cmd_civic_resilience(args) -> int:
     return 0
 
 
+def cmd_crisis_pulse(args) -> int:
+    import sqlite3
+    from . import crime, clique_rivalry
+    conn = dbmod.connect(args.db)
+    grid_status = "normal"
+    try:
+        urow = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if urow and urow["grid_status"]:
+            grid_status = str(urow["grid_status"])
+    except sqlite3.OperationalError:
+        pass
+    weather_severity = 0
+    try:
+        wrow = conn.execute(
+            "SELECT severity FROM weather_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if wrow and wrow["severity"] is not None:
+            weather_severity = int(wrow["severity"])
+    except sqlite3.OperationalError:
+        pass
+    hardship_7d = 0
+    try:
+        latest = conn.execute("SELECT MAX(day) AS d FROM hardship_events").fetchone()
+        if latest and latest["d"] is not None:
+            hrow = conn.execute(
+                "SELECT COUNT(*) AS n FROM hardship_events WHERE day > ?",
+                (int(latest["d"]) - 7,),
+            ).fetchone()
+            hardship_7d = int(hrow["n"] or 0) if hrow else 0
+    except sqlite3.OperationalError:
+        pass
+    escalated = 0
+    try:
+        riv = clique_rivalry.clique_rivalry_summary(conn, limit=10)
+        if isinstance(riv, list):
+            escalated = sum(1 for r in riv if r.get("escalated"))
+        elif isinstance(riv, dict):
+            escalated = sum(1 for r in riv.get("rivalries", []) if r.get("escalated"))
+    except Exception:
+        pass
+    print(
+        f"Crisis Pulse: grid={grid_status} weather_severity={weather_severity} "
+        f"hardships_7d={hardship_7d} escalated_rivalries={escalated} "
+        f"crime_offend_prob={crime.effective_offend_prob(conn):.4f} "
+        f"crime_catch_chance={crime.catch_chance(conn):.4f}"
+    )
+    return 0
+
+
 def cmd_hardship_status(args) -> int:
     from . import hardship_events
     conn = dbmod.connect(args.db)
@@ -3026,6 +3077,8 @@ def main(argv=None) -> int:
     pr_iso.add_argument("--limit", type=int, default=15)
     pr_iso.add_argument("--min-trust", type=float, default=55.0)
     pr_iso.set_defaults(fn=cmd_relation_isolated)
+    pcp = sub.add_parser("crisis-pulse", help="Show live grid, weather, hardship, rivalry, and crime pressure")
+    pcp.set_defaults(fn=cmd_crisis_pulse)
     phs = sub.add_parser("hardship-status", help="Show compound hardship events, flare-ups, and pantry splits")
     phs.add_argument("--limit", type=int, default=15)
     phs.set_defaults(fn=cmd_hardship_status)

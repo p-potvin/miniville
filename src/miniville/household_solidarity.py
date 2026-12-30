@@ -112,11 +112,26 @@ def household_wellbeing_snapshot(conn: sqlite3.Connection, limit: int = 5) -> di
         }
     except Exception:
         pass
+    weather_severity = 0
+    try:
+        wrow = conn.execute(
+            "SELECT severity FROM weather_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if wrow and wrow["severity"] is not None:
+            weather_severity = int(wrow["severity"])
+    except sqlite3.OperationalError:
+        pass
+    crisis_alert = (weather_severity >= 2) or (grid_status == "brownout")
+    exposed_households = len(ranking) if crisis_alert else 0
+
     return {
         "households": ranking,
         "count": len(ranking),
         "price_multiplier": float(ow["price_multiplier"]) if ow else 1.0,
         "freight_status": str(ow["freight_status"]) if ow else None,
         "grid_status": grid_status,
+        "weather_severity": weather_severity,
+        "crisis_alert": crisis_alert,
+        "exposed_households": exposed_households,
         "hardship_resilience": hardship_resilience,
     }
