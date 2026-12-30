@@ -119,7 +119,26 @@ def build_relation_digest(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
 
+    hotspot_alert = None
+    try:
+        from . import trust_hotspots, trust_mediators
+        hs = trust_hotspots.hotspots_summary(conn, limit=5)
+        hp = hs.get("hottest_pair")
+        if hp:
+            med = trust_mediators.mediator_summary(conn, hp["a_id"], hp["b_id"], limit=3)
+            hotspot_alert = {
+                "a_name": hp["a_name"],
+                "b_name": hp["b_name"],
+                "heat_score": hp["heat_score"],
+                "mutual_feud": hp["mutual_feud"],
+                "mutual_feud_count": hs["mutual_feud_count"],
+                "best_mediator": med["best_mediator"]["name"] if med["best_mediator"] else None,
+            }
+    except Exception:
+        pass
+
     return {
+        "hotspot_alert": hotspot_alert,
         "climate": climate,
         "top_grudge_reason": top_grudge_reason,
         "fragile_alert": fragile_alert,
@@ -186,6 +205,14 @@ def format_relation_digest(digest: dict[str, Any]) -> str:
         if ce:
             parts.append("elevated theft risk")
         lines.append(f"Friction: {', '.join(parts)}")
+    ha = digest.get("hotspot_alert")
+    if ha:
+        tag = "mutual feud" if ha.get("mutual_feud") else "one-sided feud"
+        med_txt = f", mediator: {ha['best_mediator']}" if ha.get("best_mediator") else ""
+        lines.append(
+            f"Hotspot : {ha['a_name']} vs {ha['b_name']} "
+            f"(heat {ha['heat_score']:.1f}, {tag}{med_txt})"
+        )
     fa = digest.get("fragile_alert")
     if fa and fa.get("most_fragile"):
         mf = fa["most_fragile"]

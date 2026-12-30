@@ -1,4 +1,4 @@
-"""Bounded SQLite mediator finder for bridging two residents (v2.55)."""
+"""Bounded SQLite mediator finder for bridging two residents (v2.55, v5.12)."""
 from __future__ import annotations
 
 import sqlite3
@@ -46,3 +46,21 @@ def find_mediators(
         }
         for r in rows
     ]
+
+
+def mediator_summary(
+    conn: sqlite3.Connection,
+    a_id: int,
+    b_id: int,
+    *,
+    limit: int = 5,
+    min_trust: float = 60.0,
+) -> dict[str, Any]:
+    """Wrap find_mediators with availability flag and top peacemaker."""
+    items = find_mediators(conn, a_id, b_id, limit=limit, min_trust=min_trust)
+    return {
+        "has_mediator": bool(items),
+        "count": len(items),
+        "best_mediator": items[0] if items else None,
+        "mediators": items,
+    }
