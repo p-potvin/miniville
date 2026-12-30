@@ -71,6 +71,17 @@ def daily_bond_milestones(conn: sqlite3.Connection, day: int) -> dict[str, Any]:
             "INSERT OR IGNORE INTO bond_milestones (a_id, b_id, day, avg_trust, summary) VALUES (?, ?, ?, ?, ?)",
             (a_id, b_id, day, float(row["avg_trust"]), summary),
         )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 2, 1.5, ?)""",
+                (day, a_id, b_id, summary),
+            )
+        except Exception:
+            pass
         emit(conn, day * TICKS_PER_DAY, "bond_milestone", a=a_id, b=b_id, importance=NOTABLE, summary=summary)
         recorded += 1
 
