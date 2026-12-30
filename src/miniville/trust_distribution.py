@@ -1,4 +1,4 @@
-"""Bounded single-pass SQLite trust distribution histogram (v2.35)."""
+"""Bounded single-pass SQLite trust distribution histogram (v2.35, v5.07)."""
 from __future__ import annotations
 
 import sqlite3
@@ -43,4 +43,25 @@ def trust_histogram(conn: sqlite3.Connection) -> dict[str, Any]:
             }
             for b in _BUCKET_ORDER
         ],
+    }
+
+
+def distribution_summary(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Summarize trust histogram balance with dominant bucket and positive/negative skew."""
+    hist = trust_histogram(conn)
+    buckets = hist["buckets"]
+    by_name = {b["bucket"]: b for b in buckets}
+    positive_share = round(by_name["trusted"]["share"] + by_name["devoted"]["share"], 4)
+    negative_share = round(by_name["hostile"]["share"] + by_name["wary"]["share"], 4)
+    dominant = (
+        max(buckets, key=lambda b: (b["count"], _BUCKET_ORDER.index(b["bucket"])))["bucket"]
+        if hist["total_pairs"] > 0
+        else "neutral"
+    )
+    return {
+        **hist,
+        "dominant_bucket": dominant,
+        "positive_share": positive_share,
+        "negative_share": negative_share,
+        "skew": round(positive_share - negative_share, 4),
     }
