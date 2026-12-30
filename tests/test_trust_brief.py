@@ -20,6 +20,8 @@ def test_relations_brief_combines_all_bounded_signals(tmp_path):
         "top_coalitions",
         "top_polarizing",
         "dormant_ties",
+        "civic_backing",
+        "gossip_buzz",
     }
     assert brief["cohesion"]["living_pairs"] == 2
     assert brief["distribution"]["total_pairs"] == 2

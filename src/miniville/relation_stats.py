@@ -21,6 +21,10 @@ RELATIONAL_TABLES: tuple[str, ...] = (
     "mutual_aid_events",
     "bond_milestones",
     "social_health_log",
+    "civic_guarantees",
+    "court_cases",
+    "boycotts",
+    "hardship_events",
 )
 
 
