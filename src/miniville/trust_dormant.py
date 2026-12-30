@@ -1,4 +1,4 @@
-"""Bounded SQLite detector for dormant/fading trust ties (v2.63)."""
+"""Bounded SQLite detector for dormant/fading trust ties (v2.63, v5.19)."""
 from __future__ import annotations
 
 import sqlite3
@@ -73,3 +73,28 @@ def dormant_summary(
         "oldest_tie": items[0] if items else None,
         "ties": items,
     }
+
+
+def dormant_headline(
+    conn: sqlite3.Connection,
+    *,
+    current_day: int | None = None,
+    min_age_days: int = 14,
+    limit: int = 15,
+) -> str | None:
+    """Return a concise observer headline for the oldest dormant tie."""
+    summary = dormant_summary(
+        conn, current_day=current_day, min_age_days=min_age_days, limit=limit
+    )
+    oldest = summary.get("oldest_tie")
+    if not oldest:
+        return None
+    grudge_note = (
+        f", {summary['with_grudge_count']} carrying grudges"
+        if int(summary.get("with_grudge_count") or 0) > 0
+        else ""
+    )
+    return (
+        f"Oldest dormant tie: {oldest['a_name']} -> {oldest['b_name']} "
+        f"({oldest['days_idle']}d idle; {summary['total']} total{grudge_note})."
+    )
