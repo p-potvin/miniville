@@ -1030,6 +1030,25 @@ def _broadcast_ticker(conn: sqlite3.Connection, tick: int) -> list[dict[str, Any
     except Exception:
         pass
 
+    # Asymmetric trust gap / secret grudge alert (v4.89)
+    try:
+        from . import trust_reciprocity
+        br = trust_reciprocity.betrayal_risk_summary(conn, limit=5)
+        if br["secret_grudge_count"] >= 1 and br["top_risk"]:
+            top = br["top_risk"]
+            items.append({
+                "badge": "⚠️ TRUST GAP",
+                "text": (
+                    f"{top['truster_name']} trusts {top['target_name']} "
+                    f"(+{top['trust_gap']:.0f} gap) despite secret grudge"
+                ),
+                "agent_id": int(top["truster_id"]),
+                "place_id": None,
+                "kind": "trust_gap",
+            })
+    except Exception:
+        pass
+
     # Cross-household alliance warmth alert (v4.81)
     try:
         from . import household_visitors
