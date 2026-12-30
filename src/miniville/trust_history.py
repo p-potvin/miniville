@@ -1,8 +1,9 @@
-"""Daily Social Health Snapshots (v1.24).
+"""Daily Social Health Snapshots (v1.24, v4.60).
 
 Stores one compact row per day in `social_health_log` (~365 rows/year) so
 the UI, TV director, and CLI can chart multi-year village trust, grudge,
-polarization, and clique cohesion trends with minimal disk and RAM usage.
+polarization, clique cohesion, active boycotts, and 7-day gossip volume
+trends with minimal disk and RAM usage.
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from . import relation_health
 
 
 def ensure_trust_history_schema(conn: sqlite3.Connection) -> None:
-    """Create the `social_health_log` table if absent."""
+    """Create or migrate the `social_health_log` table if absent/outdated."""
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS social_health_log (
@@ -24,22 +25,57 @@ def ensure_trust_history_schema(conn: sqlite3.Connection) -> None:
             polarization_index REAL NOT NULL,
             clique_count       INTEGER NOT NULL,
             clique_coverage    REAL NOT NULL,
-            cohesion_score     REAL NOT NULL
+            cohesion_score     REAL NOT NULL,
+            active_boycotts    INTEGER NOT NULL DEFAULT 0,
+            gossip_items_7d    INTEGER NOT NULL DEFAULT 0
         )
         """
     )
+    cols = {
+        row["name"]
+        for row in conn.execute("PRAGMA table_info(social_health_log)").fetchall()
+    }
+    if "active_boycotts" not in cols:
+        conn.execute(
+            "ALTER TABLE social_health_log ADD COLUMN active_boycotts INTEGER NOT NULL DEFAULT 0"
+        )
+    if "gossip_items_7d" not in cols:
+        conn.execute(
+            "ALTER TABLE social_health_log ADD COLUMN gossip_items_7d INTEGER NOT NULL DEFAULT 0"
+        )
+
+
+def _count_active_boycotts(conn: sqlite3.Connection) -> int:
+    try:
+        row = conn.execute("SELECT COUNT(*) AS n FROM boycotts").fetchone()
+        return int(row["n"] or 0) if row else 0
+    except sqlite3.OperationalError:
+        return 0
+
+
+def _count_gossip_7d(conn: sqlite3.Connection, day: int) -> int:
+    try:
+        row = conn.execute(
+            "SELECT COUNT(*) AS n FROM gossip_items WHERE day >= ? AND day <= ?",
+            (day - 6, day),
+        ).fetchone()
+        return int(row["n"] or 0) if row else 0
+    except sqlite3.OperationalError:
+        return 0
 
 
 def record_daily_snapshot(conn: sqlite3.Connection, day: int) -> dict[str, Any]:
     """Record or update the single compact health row for `day`."""
     ensure_trust_history_schema(conn)
     m = relation_health.social_health_metrics(conn)
+    active_boycotts = _count_active_boycotts(conn)
+    gossip_items_7d = _count_gossip_7d(conn, day)
     conn.execute(
         """
         INSERT INTO social_health_log
             (day, avg_trust, avg_reliability, grudge_ratio, polarization_index,
-             clique_count, clique_coverage, cohesion_score)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+             clique_count, clique_coverage, cohesion_score, active_boycotts, gossip_items_7d)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(day) DO UPDATE SET
             avg_trust = excluded.avg_trust,
             avg_reliability = excluded.avg_reliability,
@@ -47,7 +83,9 @@ def record_daily_snapshot(conn: sqlite3.Connection, day: int) -> dict[str, Any]:
             polarization_index = excluded.polarization_index,
             clique_count = excluded.clique_count,
             clique_coverage = excluded.clique_coverage,
-            cohesion_score = excluded.cohesion_score
+            cohesion_score = excluded.cohesion_score,
+            active_boycotts = excluded.active_boycotts,
+            gossip_items_7d = excluded.gossip_items_7d
         """,
         (
             day,
@@ -58,9 +96,17 @@ def record_daily_snapshot(conn: sqlite3.Connection, day: int) -> dict[str, Any]:
             m["clique_count"],
             m["clique_coverage"],
             m["cohesion_score"],
+            active_boycotts,
+            gossip_items_7d,
         ),
     )
-    return {"recorded": True, "day": day, "cohesion_score": m["cohesion_score"]}
+    return {
+        "recorded": True,
+        "day": day,
+        "cohesion_score": m["cohesion_score"],
+        "active_boycotts": active_boycotts,
+        "gossip_items_7d": gossip_items_7d,
+    }
 
 
 def list_history(conn: sqlite3.Connection, limit: int = 30) -> list[dict[str, Any]]:

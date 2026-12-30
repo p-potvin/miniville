@@ -1,7 +1,8 @@
-"""Unified Daily Relational Digest (v1.41).
+"""Unified Daily Relational Digest (v1.41, v4.62).
 
 Zero new tables, bounded read-only aggregator bundling the village's key
-relational signals into one compact object or human-readable CLI report.
+relational signals and multi-day trend deltas into one compact object or
+human-readable CLI report.
 """
 from __future__ import annotations
 
@@ -62,8 +63,24 @@ def build_relation_digest(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
 
+    trend = None
+    try:
+        from . import trust_history
+        hist = trust_history.history_summary(conn, limit=14)
+        if hist["days_recorded"] >= 2:
+            latest = hist["series"][-1]
+            trend = {
+                "days_recorded": hist["days_recorded"],
+                "delta_cohesion": hist["delta_cohesion"],
+                "latest_gossip_7d": int(latest.get("gossip_items_7d") or 0),
+                "latest_boycotts": int(latest.get("active_boycotts") or 0),
+            }
+    except Exception:
+        pass
+
     return {
         "civic_backing": civic_backing,
+        "trend": trend,
         "health": health,
         "top_pillars": pillars,
         "household_solidarity": {
@@ -85,6 +102,13 @@ def format_relation_digest(digest: dict[str, Any]) -> str:
         f"Cohesion: {h['cohesion_score']}/100 | Avg trust: {h['avg_trust']} | Grudges: {h['grudge_pairs']} ({h['grudge_ratio']:.1%})",
         f"Cliques : {h['clique_count']} ({h['clique_coverage']:.1%} adult coverage) | Polarization: {h['polarization_index']}",
     ]
+    tr = digest.get("trend")
+    if tr:
+        sign = "+" if tr["delta_cohesion"] >= 0 else ""
+        lines.append(
+            f"Trend   : {sign}{tr['delta_cohesion']} cohesion over {tr['days_recorded']}d | "
+            f"Gossip 7d: {tr['latest_gossip_7d']} | Boycotts: {tr['latest_boycotts']}"
+        )
     if digest["top_pillars"]:
         names = ", ".join(f"{p['name']} ({p['social_capital']})" for p in digest["top_pillars"])
         lines.append(f"Pillars : {names}")
