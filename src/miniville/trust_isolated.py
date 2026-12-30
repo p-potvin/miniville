@@ -46,3 +46,20 @@ def isolated_residents(
         }
         for r in rows
     ]
+
+
+def isolation_summary(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 15,
+    min_trust: float = 55.0,
+) -> dict[str, Any]:
+    """Summarize socially isolated residents, highlighting those with zero trusted allies."""
+    items = isolated_residents(conn, limit=limit, min_trust=min_trust)
+    zero_allies = sum(1 for it in items if int(it.get("ally_count") or 0) == 0)
+    return {
+        "total_checked": len(items),
+        "zero_ally_count": zero_allies,
+        "most_isolated": items[0] if items else None,
+        "residents": items,
+    }
