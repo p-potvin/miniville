@@ -1,4 +1,4 @@
-"""Bounded SQLite query for most recently updated trust_scores edges (v2.19)."""
+"""Bounded SQLite query for most recently updated trust_scores edges (v2.19, v5.20)."""
 from __future__ import annotations
 
 import sqlite3
@@ -65,3 +65,19 @@ def recent_changes_summary(
         "latest_day": latest_day,
         "edges": items,
     }
+
+
+def recent_changes_headline(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 20,
+    min_day: int = 0,
+) -> str | None:
+    """Return a concise observer headline summarizing recent trust churn."""
+    summary = recent_changes_summary(conn, limit=limit, min_day=min_day)
+    if summary["total"] == 0:
+        return None
+    return (
+        f"Recent trust churn: {summary['total']} edge(s) updated through day "
+        f"{summary['latest_day']} ({summary['grudge_events']} with active grudges)."
+    )

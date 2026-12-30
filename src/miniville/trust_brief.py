@@ -1,4 +1,4 @@
-"""Unified bounded SQLite town relations briefing for TV/API/CLI (v2.67)."""
+"""Unified bounded SQLite town relations briefing for TV/API/CLI (v2.67, v5.22)."""
 from __future__ import annotations
 
 import sqlite3
@@ -9,7 +9,10 @@ from . import (
     trust_cohesion,
     trust_distribution,
     trust_dormant,
+    trust_isolated,
     trust_polarity,
+    trust_reach,
+    trust_recent,
 )
 
 
@@ -37,3 +40,18 @@ def relations_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, An
         "civic_backing": civic_backing,
         "gossip_buzz": gossip_buzz,
     }
+
+
+def relations_brief_headlines(conn: sqlite3.Connection, *, limit: int = 5) -> list[str]:
+    """Return a compact list of non-empty observer headlines for the relations brief."""
+    lim = max(1, min(int(limit), 20))
+    candidates = [
+        trust_cohesion.cohesion_status(conn)["headline"],
+        trust_coalitions.coalition_headline(conn, limit=lim),
+        trust_polarity.polarity_headline(conn, limit=lim),
+        trust_dormant.dormant_headline(conn, limit=lim),
+        trust_isolated.isolation_headline(conn, limit=lim),
+        trust_reach.reach_headline(conn, limit=lim),
+        trust_recent.recent_changes_headline(conn, limit=lim),
+    ]
+    return [h for h in candidates if h]

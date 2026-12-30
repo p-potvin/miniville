@@ -1,4 +1,4 @@
-"""Bounded SQLite social-reach & broker ranking helper (v2.43)."""
+"""Bounded SQLite social-reach & broker ranking helper (v2.43, v5.21)."""
 from __future__ import annotations
 
 import sqlite3
@@ -59,3 +59,21 @@ def reach_summary(
         "top_connector": items[0] if items else None,
         "residents": items,
     }
+
+
+def reach_headline(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 10,
+    min_trust: float = 60.0,
+) -> str | None:
+    """Return a concise observer headline spotlighting the top connector."""
+    summary = reach_summary(conn, limit=limit, min_trust=min_trust)
+    top = summary.get("top_connector")
+    if not top or int(top.get("ally_count") or 0) == 0:
+        return None
+    rival_note = f", {top['rival_count']} rival(s)" if int(top["rival_count"]) > 0 else ""
+    return (
+        f"Top connector: {top['name']} with {top['ally_count']} trusted ally/allies"
+        f"{rival_note} (avg trust {top['avg_ally_trust']:.0f})."
+    )
