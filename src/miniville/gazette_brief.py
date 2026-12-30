@@ -163,7 +163,30 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
     except Exception:
         pass
 
+    trust_trend = None
+    try:
+        from . import trust_history
+        hist = trust_history.history_summary(conn, limit=14)
+        if hist["days_recorded"] >= 2:
+            latest = hist["series"][-1]
+            delta = hist["delta_cohesion"]
+            sign = "+" if delta >= 0 else ""
+            trust_trend = {
+                "days_recorded": hist["days_recorded"],
+                "delta_cohesion": delta,
+                "latest_gossip_7d": int(latest.get("gossip_items_7d") or 0),
+                "latest_boycotts": int(latest.get("active_boycotts") or 0),
+            }
+            headlines.append(
+                f"Trend Desk: cohesion {sign}{delta} over {hist['days_recorded']}d "
+                f"({trust_trend['latest_gossip_7d']} gossip 7d, "
+                f"{trust_trend['latest_boycotts']} boycott(s))."
+            )
+    except Exception:
+        pass
+
     return {
+        "trust_trend": trust_trend,
         "top_coalition": top_coalition,
         "boycotts_active": boycotts_active,
         "crisis_pulse": crisis_pulse,
