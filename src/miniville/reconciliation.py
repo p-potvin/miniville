@@ -272,6 +272,17 @@ def maybe_cross_clique_summit(conn: sqlite3.Connection, day: int) -> dict[str, A
         """,
         (day, int(mediator["id"]), min(first_a, first_b), max(first_a, first_b), 6.0 * cooled, summary),
     )
+    try:
+        from . import gossip
+        gossip.ensure_gossip_schema(conn)
+        conn.execute(
+            """INSERT INTO gossip_items
+               (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+               VALUES (?, ?, ?, 'positive', ?, 2.0, ?)""",
+            (day, min(first_a, first_b), int(mediator["id"]), max(2, cooled), summary),
+        )
+    except Exception:
+        pass
     emit(
         conn, day * TICKS_PER_DAY, "clique_summit_truce",
         a=first_a, b=first_b, importance=NOTABLE,
@@ -322,6 +333,17 @@ def daily_direct_apologies(conn: sqlite3.Connection, day: int) -> dict[str, Any]
             """,
             (day, b_id, min(a_id, b_id), max(a_id, b_id), 5.0, summary),
         )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 1, 1.0, ?)""",
+                (day, a_id, b_id, summary),
+            )
+        except Exception:
+            pass
         emit(
             conn, day * TICKS_PER_DAY, "direct_apology",
             a=b_id, b=a_id, importance=NOTABLE, summary=summary,
