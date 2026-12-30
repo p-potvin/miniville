@@ -158,6 +158,16 @@ def sunday_traditions(conn: sqlite3.Connection, tick: int,
                  last_met_tick = excluded.last_met_tick""",
             (lo, hi, tick),
         )
+        trust_ledger.adjust_trust(
+            conn, lo, hi, day,
+            trust_delta=1.5, reliability_delta=1.0, grudge_delta=-1.0,
+            reason="family_tradition",
+        )
+        trust_ledger.adjust_trust(
+            conn, hi, lo, day,
+            trust_delta=1.5, reliability_delta=1.0, grudge_delta=-1.0,
+            reason="family_tradition",
+        )
         text = f"gathered the {hname} at home for {trad}"
         emit(conn, tick, "life_event", place_id=head["home_place_id"],
              a=int(head["aid"]), b=int(second["aid"]),
