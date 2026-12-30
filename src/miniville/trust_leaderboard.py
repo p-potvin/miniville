@@ -58,3 +58,18 @@ def trust_leaderboard(conn: sqlite3.Connection, *, limit: int = 10) -> dict[str,
         "most_trusted": _fmt(trusted_rows),
         "most_distrusted": _fmt(distrusted_rows),
     }
+
+
+def leaderboard_summary(conn: sqlite3.Connection, *, limit: int = 10) -> dict[str, Any]:
+    """Return top trusted and distrusted residents plus the avg_trust gap."""
+    board = trust_leaderboard(conn, limit=limit)
+    top_t = board["most_trusted"][0] if board["most_trusted"] else None
+    top_d = board["most_distrusted"][0] if board["most_distrusted"] else None
+    gap = round(float(top_t["avg_trust"]) - float(top_d["avg_trust"]), 2) if (top_t and top_d) else 0.0
+    return {
+        "top_trusted": top_t,
+        "top_distrusted": top_d,
+        "trust_gap": gap,
+        "most_trusted": board["most_trusted"],
+        "most_distrusted": board["most_distrusted"],
+    }
