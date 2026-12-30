@@ -311,6 +311,18 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
             lines.append(f"Civic Backing: {cg['summary']}.")
     except Exception:
         pass
+    try:
+        from . import trust_coalitions
+        coals = trust_coalitions.shared_rival_coalitions(conn, limit=3)
+        if coals:
+            top_c = next((c for c in coals if c.get("same_clique")), coals[0])
+            tag = "clique pile-on" if top_c.get("same_clique") else "shared rival"
+            lines.append(
+                f"Coalition Watch: {top_c['a_name']} and {top_c['b_name']} "
+                f"both resent {top_c['target_name']} ({tag}, grudge {top_c['combined_grudge']:.0f})."
+            )
+    except Exception:
+        pass
     return {
         "station": "WMNV 94.3 FM",
         "bulletins": lines,
