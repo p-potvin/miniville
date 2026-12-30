@@ -1,4 +1,4 @@
-"""Single-pass SQLite town cohesion & social health pulse (v2.47)."""
+"""Single-pass SQLite town cohesion & social health pulse (v2.47, v5.05)."""
 from __future__ import annotations
 
 import sqlite3
@@ -43,4 +43,26 @@ def town_cohesion(conn: sqlite3.Connection) -> dict[str, Any]:
         "avg_grudge": round(avg_grudge, 2),
         "high_trust_share": round(int(row["high_trust_pairs"] or 0) / pairs, 4),
         "grudge_share": round(int(row["grudge_pairs"] or 0) / pairs, 4),
+    }
+
+
+def cohesion_status(conn: sqlite3.Connection) -> dict[str, Any]:
+    """Classify the town's social climate with a concise status headline."""
+    data = town_cohesion(conn)
+    score = data["cohesion_score"]
+    grudge_share = data["grudge_share"]
+    if score < 45.0 or grudge_share >= 0.25:
+        climate = "strained"
+    elif score >= 65.0:
+        climate = "cohesive"
+    else:
+        climate = "steady"
+    headline = (
+        f"Town climate: {climate} ({score:.1f}/100 cohesion, "
+        f"{grudge_share:.0%} grudge share)"
+    )
+    return {
+        **data,
+        "climate": climate,
+        "headline": headline,
     }
