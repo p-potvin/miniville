@@ -143,6 +143,17 @@ def daily_reconciliations(conn: sqlite3.Connection, day: int, seed: str = "") ->
             """,
             (day, int(mediator["id"]), lo, hi, abs(TRUCE_GRUDGE_DROP), summary),
         )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 2, 2.0, ?)""",
+                (day, lo, int(mediator["id"]), summary),
+            )
+        except Exception:
+            pass
         emit(
             conn, day * TICKS_PER_DAY, "reconciliation_truce",
             a=lo, b=hi, importance=NOTABLE,
