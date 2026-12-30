@@ -1,9 +1,10 @@
-"""Mutual-Friend Grudge Cooling (v1.72).
+"""Mutual-Friend Grudge Cooling (v1.72, v4.59).
 
 Bounded daily SQLite step (<= 2 pairs/day, zero in-memory graph):
 when two residents carry a mild grudge (`2.0 <= grudge <= 10.0`) and share
 a trusted mutual friend (`trust >= 60.0`), social warmth around that friend
-softens the grudge (-2.0) and lifts trust (+1.0).
+softens the grudge (-2.0), lifts trust (+1.0), and spreads a modest positive
+`gossip_items` note crediting the mutual friend.
 """
 from __future__ import annotations
 
@@ -44,11 +45,27 @@ def daily_mutual_friend_cooling(conn: sqlite3.Connection, day: int) -> dict[str,
 
     cooled = 0
     for row in rows:
-        a_id, b_id = int(row["a_id"]), int(row["b_id"])
+        a_id, b_id, friend_id = int(row["a_id"]), int(row["b_id"]), int(row["friend_id"])
         trust_ledger.adjust_trust(
             conn, a_id, b_id, day,
             trust_delta=1.0, grudge_delta=-2.0, reason="mutual_friend_cooling",
         )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 1, 1.0, ?)""",
+                (
+                    day,
+                    a_id,
+                    friend_id,
+                    f"{row['f_name']} eased tension between {row['a_name']} and {row['b_name']}",
+                ),
+            )
+        except Exception:
+            pass
         emit(
             conn, day * TICKS_PER_DAY, "mutual_friend_cooling",
             a=a_id, b=b_id, importance=MINOR,
