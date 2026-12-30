@@ -133,6 +133,17 @@ def maybe_exchange_alliance_gifts(
             "INSERT INTO household_gifts (day, giver_id, receiver_id, amount_cents, summary) VALUES (?, ?, ?, ?, ?)",
             (day, gid, rid, amt, summary),
         )
+        try:
+            from . import gossip
+            gossip.ensure_gossip_schema(conn)
+            conn.execute(
+                """INSERT INTO gossip_items
+                   (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                   VALUES (?, ?, ?, 'positive', 1, 1.5, ?)""",
+                (day, rid, gid, summary),
+            )
+        except Exception:
+            pass
         emit(conn, day * TICKS_PER_DAY, "alliance_gift", a=gid, b=rid, importance=MINOR, amount_cents=amt, summary=summary)
         gifts += 1
         total_cents += amt

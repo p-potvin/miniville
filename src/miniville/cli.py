@@ -1776,6 +1776,13 @@ def cmd_relation_dossier(args) -> int:
     grudges = ", ".join(f"{x['direction']} {x['other_name']} ({x['grudge']:.0f})" for x in dos["active_grudges"]) or "none"
     print(f"  Trusted allies: {allies}")
     print(f"  Active grudges: {grudges}")
+    rep = dos.get("gossip_reputation") or {}
+    if rep:
+        print(f"  Gossip rep: +{rep.get('positive', 0)} / -{rep.get('negative', 0)} (net {rep.get('net', 0):+d})")
+    cg_n = len(dos.get("civic_guarantees") or [])
+    ct_n = len(dos.get("court_history") or [])
+    if cg_n or ct_n:
+        print(f"  Civic/Court: {cg_n} guarantee(s), {ct_n} court case(s)")
     return 0
 
 

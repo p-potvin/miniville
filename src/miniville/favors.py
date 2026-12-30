@@ -97,6 +97,26 @@ def maybe_repay_debt(conn: sqlite3.Connection, a_id: int, b_id: int,
             trust_ledger.adjust_trust(conn, creditor, debtor, day_of(tick),
                                       trust_delta=5.0, reliability_delta=6.0,
                                       grudge_delta=-2.0, reason=f"favor_repaid:{debt['kind']}")
+            try:
+                from . import gossip
+                gossip.ensure_gossip_schema(conn)
+                dn = conn.execute("SELECT name FROM agents WHERE id=?", (debtor,)).fetchone()
+                cn = conn.execute("SELECT name FROM agents WHERE id=?", (creditor,)).fetchone()
+                d_name = dn["name"] if dn else f"Resident #{debtor}"
+                c_name = cn["name"] if cn else f"Resident #{creditor}"
+                conn.execute(
+                    """INSERT INTO gossip_items
+                       (day, source_id, subject_id, sentiment, reach_count, trust_delta, summary)
+                       VALUES (?, ?, ?, 'positive', 1, 1.5, ?)""",
+                    (
+                        day_of(tick),
+                        creditor,
+                        debtor,
+                        f"{d_name} repaid a {debt['kind'].replace('_', ' ')} favor to {c_name}",
+                    ),
+                )
+            except Exception:
+                pass
 
 
 def _spouse_of(conn: sqlite3.Connection, agent_id: int) -> int | None:
