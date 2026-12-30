@@ -1,4 +1,4 @@
-"""Bounded SQLite conflict hotspot & mutual-feud detector (v2.71)."""
+"""Bounded SQLite conflict hotspot & mutual-feud detector (v2.71, v5.11)."""
 from __future__ import annotations
 
 import sqlite3
@@ -90,3 +90,21 @@ def feud_hotspots(
         })
     out.sort(key=lambda x: (-x["heat_score"], -int(x["mutual_feud"]), x["a_id"]))
     return out
+
+
+def hotspots_summary(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 15,
+    min_grudge: float = 10.0,
+) -> dict[str, Any]:
+    """Summarize escalating feud hotspots with mutual, hardship, and same-clique counts."""
+    items = feud_hotspots(conn, limit=limit, min_grudge=min_grudge)
+    return {
+        "total": len(items),
+        "mutual_feud_count": sum(1 for it in items if it["mutual_feud"]),
+        "hardship_linked_count": sum(1 for it in items if it["hardship_linked"]),
+        "same_clique_count": sum(1 for it in items if it["same_clique"]),
+        "hottest_pair": items[0] if items else None,
+        "hotspots": items,
+    }
