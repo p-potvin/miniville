@@ -47,3 +47,21 @@ def recent_trust_changes(
         }
         for r in rows
     ]
+
+
+def recent_changes_summary(
+    conn: sqlite3.Connection,
+    *,
+    limit: int = 20,
+    min_day: int = 0,
+) -> dict[str, Any]:
+    """Summarize recently updated trust edges and count those with active grudges."""
+    items = recent_trust_changes(conn, limit=limit, min_day=min_day)
+    grudge_events = sum(1 for it in items if float(it.get("grudge") or 0.0) > 0.0)
+    latest_day = max((int(it["day"]) for it in items), default=0)
+    return {
+        "total": len(items),
+        "grudge_events": grudge_events,
+        "latest_day": latest_day,
+        "edges": items,
+    }
