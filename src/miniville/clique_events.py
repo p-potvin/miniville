@@ -45,6 +45,23 @@ def daily_clique_gathering(conn: sqlite3.Connection, day: int, seed: str = "") -
         return {"held": False, "reason": "already_run", "attendees": 0}
 
     try:
+        urow = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if urow and urow["grid_status"] == "brownout":
+            return {"held": False, "reason": "brownout_deferred", "attendees": 0}
+    except sqlite3.OperationalError:
+        pass
+    try:
+        wrow = conn.execute(
+            "SELECT severity FROM weather_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if wrow and wrow["severity"] is not None and int(wrow["severity"]) >= 3:
+            return {"held": False, "reason": "storm_deferred", "attendees": 0}
+    except sqlite3.OperationalError:
+        pass
+
+    try:
         cliques = conn.execute(
             """
             SELECT id, name, size
@@ -79,9 +96,21 @@ def daily_clique_gathering(conn: sqlite3.Connection, day: int, seed: str = "") -
     if len(m_ids) < 2:
         return {"held": False, "reason": "too_few_members", "attendees": 0}
 
-    place = conn.execute(
-        "SELECT id, name FROM places WHERE kind IN ('public', 'civic', 'food', 'park') ORDER BY id ASC LIMIT 6"
-    ).fetchall()
+    try:
+        place = conn.execute(
+            """SELECT p.id, p.name FROM places p
+               WHERE p.kind IN ('public', 'civic', 'food', 'park')
+                 AND NOT EXISTS (
+                     SELECT 1 FROM boycotts b
+                     WHERE b.place_id = p.id AND b.until_day >= ?
+                 )
+               ORDER BY p.id ASC LIMIT 6""",
+            (int(day),),
+        ).fetchall()
+    except sqlite3.OperationalError:
+        place = conn.execute(
+            "SELECT id, name FROM places WHERE kind IN ('public', 'civic', 'food', 'park') ORDER BY id ASC LIMIT 6"
+        ).fetchall()
     place_row = r.choice(place) if place else None
     place_id = int(place_row["id"]) if place_row else None
     place_name = str(place_row["name"]) if place_row else "town square"
@@ -109,6 +138,17 @@ def daily_clique_gathering(conn: sqlite3.Connection, day: int, seed: str = "") -
         """,
         (day, cid, place_id, len(m_ids), summary),
     )
+    try:
+        from . import gossip
+        gossip.ensure_gossip_schema(conn)
+        conn.execute(
+            """INSERT INTO gossip_items
+               (day, source_id, subject_id, clique_id, sentiment, reach_count, trust_delta, summary)
+               VALUES (?, ?, ?, ?, 'positive', ?, 1.0, ?)""",
+            (int(day), m_ids[0], m_ids[1], cid, len(m_ids), summary),
+        )
+    except Exception:
+        pass
     emit(
         conn, day * TICKS_PER_DAY, "clique_gathering",
         place_id=place_id, importance=MINOR,

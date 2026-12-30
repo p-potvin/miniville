@@ -42,10 +42,11 @@ def list_active_alliances(conn: sqlite3.Connection, limit: int = 10) -> list[dic
     for row in rows:
         hh_a, hh_b = int(row["hh_a_id"]), int(row["hh_b_id"])
         gift_count = 0
+        gift_cents = 0
         try:
             g = conn.execute(
                 """
-                SELECT COUNT(*) AS n
+                SELECT COUNT(*) AS n, COALESCE(SUM(hg.amount_cents), 0) AS total_cents
                 FROM household_gifts hg
                 JOIN agents ga ON ga.id = hg.giver_id
                 JOIN agents ra ON ra.id = hg.receiver_id
@@ -54,10 +55,13 @@ def list_active_alliances(conn: sqlite3.Connection, limit: int = 10) -> list[dic
                 """,
                 (hh_a, hh_b, hh_b, hh_a),
             ).fetchone()
-            gift_count = int(g["n"]) if g else 0
+            if g:
+                gift_count = int(g["n"] or 0)
+                gift_cents = int(g["total_cents"] or 0)
         except sqlite3.OperationalError:
             pass
         item = dict(row)
         item["gifts_exchanged"] = gift_count
+        item["gift_cents_exchanged"] = gift_cents
         out.append(item)
     return out

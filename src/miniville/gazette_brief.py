@@ -139,7 +139,17 @@ def build_civic_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, 
             parts.append(f"severe {w_cond} (severity {w_sev})")
         headlines.insert(0, f"Crisis Desk: {', '.join(parts)}.")
 
+    boycotts_active = 0
+    try:
+        brow = conn.execute("SELECT COUNT(*) AS n FROM boycotts").fetchone()
+        boycotts_active = int(brow["n"] or 0) if brow else 0
+    except sqlite3.OperationalError:
+        pass
+    if boycotts_active:
+        headlines.append(f"Civic Friction: {boycotts_active} venue boycott(s) currently active.")
+
     return {
+        "boycotts_active": boycotts_active,
         "crisis_pulse": crisis_pulse,
         "morale_alert": morale_alert,
         "hardship_pulse": hardship_pulse,
