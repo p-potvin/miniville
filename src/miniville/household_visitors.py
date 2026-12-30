@@ -65,3 +65,15 @@ def list_active_alliances(conn: sqlite3.Connection, limit: int = 10) -> list[dic
         item["gift_cents_exchanged"] = gift_cents
         out.append(item)
     return out
+
+
+def alliances_summary(conn: sqlite3.Connection, limit: int = 10) -> dict[str, Any]:
+    """Return aggregate summary of active cross-household alliances and gifts."""
+    items = list_active_alliances(conn, limit=limit)
+    return {
+        "count": len(items),
+        "total_gifts_exchanged": sum(int(it.get("gifts_exchanged") or 0) for it in items),
+        "total_gift_cents": sum(int(it.get("gift_cents_exchanged") or 0) for it in items),
+        "top_alliance": items[0] if items else None,
+        "alliances": items,
+    }
