@@ -40,13 +40,34 @@ def ensure_household_gifts_schema(conn: sqlite3.Connection) -> None:
     )
 
 
+def _crisis_gift_amount(conn: sqlite3.Connection) -> int:
+    try:
+        urow = conn.execute(
+            "SELECT grid_status FROM utility_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if urow and urow["grid_status"] == "brownout":
+            return GIFT_AMOUNT_CENTS * 2
+    except sqlite3.OperationalError:
+        pass
+    try:
+        wrow = conn.execute(
+            "SELECT severity FROM weather_days ORDER BY day DESC LIMIT 1"
+        ).fetchone()
+        if wrow and wrow["severity"] is not None and int(wrow["severity"]) >= 2:
+            return GIFT_AMOUNT_CENTS * 2
+    except sqlite3.OperationalError:
+        pass
+    return GIFT_AMOUNT_CENTS
+
+
 def maybe_exchange_alliance_gifts(
     conn: sqlite3.Connection,
     day: int,
     force: bool = False,
 ) -> dict[str, Any]:
-    """Transfer up to `MAX_GIFTS_PER_CYCLE` strictly conserved $5 gifts across alliances."""
+    """Transfer up to `MAX_GIFTS_PER_CYCLE` strictly conserved gifts (doubled in crises)."""
     ensure_household_gifts_schema(conn)
+    gift_cents = _crisis_gift_amount(conn)
     if not force:
         last = conn.execute("SELECT MAX(day) AS d FROM household_gifts").fetchone()
         if last and last["d"] is not None and (day - int(last["d"])) < CADENCE_DAYS:
@@ -96,8 +117,9 @@ def maybe_exchange_alliance_gifts(
             continue
 
         gid, rid = int(giver["id"]), int(receiver["id"])
-        conn.execute("UPDATE agent_state SET money_cents = money_cents - ? WHERE agent_id = ?", (GIFT_AMOUNT_CENTS, gid))
-        conn.execute("UPDATE agent_state SET money_cents = money_cents + ? WHERE agent_id = ?", (GIFT_AMOUNT_CENTS, rid))
+        amt = min(gift_cents, int(giver["money_cents"]))
+        conn.execute("UPDATE agent_state SET money_cents = money_cents - ? WHERE agent_id = ?", (amt, gid))
+        conn.execute("UPDATE agent_state SET money_cents = money_cents + ? WHERE agent_id = ?", (amt, rid))
 
         trust_ledger.adjust_trust(conn, rid, gid, day, trust_delta=2.5, reliability_delta=1.5, reason="alliance_gift")
         lo, hi = (gid, rid) if gid < rid else (rid, gid)
@@ -105,14 +127,15 @@ def maybe_exchange_alliance_gifts(
             "UPDATE relationships SET affinity = MIN(100.0, affinity + 2.0) WHERE a_id = ? AND b_id = ?",
             (lo, hi),
         )
-        summary = f"{giver['name']} sent a ${GIFT_AMOUNT_CENTS / 100:.2f} alliance gift to {receiver['name']}."
+        label = "crisis alliance gift" if amt > GIFT_AMOUNT_CENTS else "alliance gift"
+        summary = f"{giver['name']} sent a ${amt / 100:.2f} {label} to {receiver['name']}."
         conn.execute(
             "INSERT INTO household_gifts (day, giver_id, receiver_id, amount_cents, summary) VALUES (?, ?, ?, ?, ?)",
-            (day, gid, rid, GIFT_AMOUNT_CENTS, summary),
+            (day, gid, rid, amt, summary),
         )
-        emit(conn, day * TICKS_PER_DAY, "alliance_gift", a=gid, b=rid, importance=MINOR, amount_cents=GIFT_AMOUNT_CENTS, summary=summary)
+        emit(conn, day * TICKS_PER_DAY, "alliance_gift", a=gid, b=rid, importance=MINOR, amount_cents=amt, summary=summary)
         gifts += 1
-        total_cents += GIFT_AMOUNT_CENTS
+        total_cents += amt
 
     return {"held": gifts > 0, "gifts": gifts, "total_cents": total_cents}
 

@@ -36,6 +36,19 @@ def build_relation_digest(conn: sqlite3.Connection) -> dict[str, Any]:
             }
     except Exception:
         pass
+    boycotts_active = 0
+    try:
+        brow = conn.execute("SELECT COUNT(*) AS n FROM boycotts").fetchone()
+        boycotts_active = int(brow["n"] or 0) if brow else 0
+    except sqlite3.OperationalError:
+        pass
+    crime_elevated = False
+    try:
+        from . import crime
+        crime_elevated = crime.effective_offend_prob(conn) > crime.P_OFFEND * 1.15
+    except Exception:
+        pass
+
     return {
         "health": health,
         "top_pillars": pillars,
@@ -45,6 +58,8 @@ def build_relation_digest(conn: sqlite3.Connection) -> dict[str, Any]:
             "most_strained": solidarity["most_strained"],
         },
         "hardship": hardship_summary,
+        "boycotts_active": boycotts_active,
+        "crime_elevated": crime_elevated,
         "headlines": storylines["headlines"],
     }
 
@@ -70,6 +85,15 @@ def format_relation_digest(digest: dict[str, Any]) -> str:
             f"Hardship: {hd['price_squeezes']} squeezes, {hd['feud_flareups']} flare-ups, "
             f"{hd['pantry_splits']} pantry splits (${hd['total_shared_cents'] / 100:.2f} shared)"
         )
+    bc = int(digest.get("boycotts_active") or 0)
+    ce = bool(digest.get("crime_elevated"))
+    if bc or ce:
+        parts = []
+        if bc:
+            parts.append(f"{bc} active boycott(s)")
+        if ce:
+            parts.append("elevated theft risk")
+        lines.append(f"Friction: {', '.join(parts)}")
     if digest["headlines"]:
         lines.append("Headlines:")
         for hl in digest["headlines"]:
