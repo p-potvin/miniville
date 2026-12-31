@@ -1,15 +1,18 @@
-"""Unified bounded SQLite town relations briefing for TV/API/CLI (v2.67, v5.22)."""
+"""Unified bounded SQLite town relations briefing for TV/API/CLI (v2.67, v5.22, v5.30)."""
 from __future__ import annotations
 
 import sqlite3
 from typing import Any
 
 from . import (
+    gossip_pulse,
     trust_coalitions,
     trust_cohesion,
     trust_distribution,
     trust_dormant,
+    trust_history,
     trust_isolated,
+    trust_leaderboard,
     trust_polarity,
     trust_reach,
     trust_recent,
@@ -27,7 +30,6 @@ def relations_brief(conn: sqlite3.Connection, *, limit: int = 5) -> dict[str, An
         pass
     gossip_buzz = []
     try:
-        from . import gossip_pulse
         gossip_buzz = gossip_pulse.gossip_reputation_pulse(conn, limit=lim)
     except Exception:
         pass
@@ -47,6 +49,9 @@ def relations_brief_headlines(conn: sqlite3.Connection, *, limit: int = 5) -> li
     lim = max(1, min(int(limit), 20))
     candidates = [
         trust_cohesion.cohesion_status(conn)["headline"],
+        trust_history.history_headline(conn, limit=max(lim, 14)),
+        trust_leaderboard.leaderboard_headline(conn, limit=lim),
+        gossip_pulse.gossip_buzz_headline(conn, limit=lim),
         trust_coalitions.coalition_headline(conn, limit=lim),
         trust_polarity.polarity_headline(conn, limit=lim),
         trust_dormant.dormant_headline(conn, limit=lim),

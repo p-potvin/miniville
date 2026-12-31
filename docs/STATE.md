@@ -2,14 +2,14 @@
 
 **Entry-point rule:** Begin **every turn** by reading this file before planning or editing code. When this file grows beyond ~250 lines, move completed historical logs into `docs/STATE_ARCHIVE.md` so current state, invariants, traps, and the active roadmap stay at the top.
 
-Last updated: Wed, 30 Dec 2026 16:07
+Last updated: Wed, 30 Dec 2026 17:13
 
 ## Current Snapshot
 
 - **Branch:** `autodev` (current local bundle base: `8af86513cd2a1756661cd05e46ce661a1c0883aa`; **GitHub pickup cadence:** every 12h — next pickup at **Mon, 28 Dec 2026 12:00 EST**; after pickup, switch bundle base to the newly synced `origin/autodev` HEAD instead of stacking all history)
 - **Live runtime:** `greencloud-panopticam` (`100.105.177.10:8751`, systemd `miniville.service`, tailnet-only behind `https://miniville.vaultwares.ca`; deploy via `deploy/deploy.sh`).
-- **Latest completed milestone:** `v5.26` — 4 distinct features batch: `morale_headline` (`clique_morale.py`), `solidarity_headline` (`household_solidarity.py`), `fragile_headline` (`trust_fragile.py`), and `dyads_headline` (`trust_dyads.py`).
-- **Test baseline:** `743 passed, 2 warnings` (`python3 -m pytest -q`).
+- **Latest completed milestone:** `v5.30` — 4 distinct features batch: `leaderboard_headline` (`trust_leaderboard.py`), `history_headline` (`trust_history.py`), `gossip_buzz_headline` (`gossip_pulse.py`), and extended `relations_brief_headlines` (`trust_brief.py`).
+- **Test baseline:** `750 passed, 2 warnings` (`python3 -m pytest -q`).
 - **Pre-existing warnings (harmless, upstream):** `anyio` `CallSpec2` (`PytestRemovedIn10Warning`), `fastapi.testclient` (`StarletteDeprecationWarning`).
 - **Full historical log:** `docs/STATE_ARCHIVE.md` (1,283 lines archived through `v0.4`–`v2.86`).
 
