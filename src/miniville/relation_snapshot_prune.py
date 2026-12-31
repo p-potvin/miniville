@@ -37,8 +37,24 @@ def prune_old_snapshots(conn: sqlite3.Connection, keep: int = KEEP_SNAPSHOTS) ->
             ]
             if old_ids:
                 ph = ",".join("?" for _ in old_ids)
-                conn.execute(f"DELETE FROM clique_members WHERE clique_id IN ({ph})", tuple(old_ids))
-                conn.execute(f"DELETE FROM social_cliques WHERE id IN ({ph})", tuple(old_ids))
+                ids_t = tuple(old_ids)
+                try:
+                    conn.execute(f"UPDATE gossip_items SET clique_id = NULL WHERE clique_id IN ({ph})", ids_t)
+                except sqlite3.OperationalError:
+                    pass
+                try:
+                    conn.execute(
+                        f"DELETE FROM clique_rivalries WHERE clique_a_id IN ({ph}) OR clique_b_id IN ({ph})",
+                        ids_t + ids_t,
+                    )
+                except sqlite3.OperationalError:
+                    pass
+                try:
+                    conn.execute(f"DELETE FROM clique_gatherings WHERE clique_id IN ({ph})", ids_t)
+                except sqlite3.OperationalError:
+                    pass
+                conn.execute(f"DELETE FROM clique_members WHERE clique_id IN ({ph})", ids_t)
+                conn.execute(f"DELETE FROM social_cliques WHERE id IN ({ph})", ids_t)
                 cliques_pruned = len(old_ids)
     except sqlite3.OperationalError:
         pass

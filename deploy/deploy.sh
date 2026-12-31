@@ -25,7 +25,7 @@ echo "[$(date -u '+%a, %d %b %Y %H:%M')] deploy miniville $REF"
 
 cd "$APP"
 git fetch origin autodev
-git checkout -B autodev "$REF"
+git checkout -f -B autodev "$REF"
 git log -1 --format='%h %s'
 
 if command -v uv >/dev/null; then
