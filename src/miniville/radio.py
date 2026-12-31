@@ -364,6 +364,13 @@ def build_radio_civic_bulletin(conn: sqlite3.Connection) -> dict[str, Any]:
     except Exception:
         pass
     try:
+        from . import clique_rivalry
+        riv_hl = clique_rivalry.rivalry_headline(conn, limit=3)
+        if riv_hl:
+            lines.append(riv_hl)
+    except Exception:
+        pass
+    try:
         from . import social_influence
         pillar_hl = social_influence.social_pillars_headline(conn, limit=3)
         if pillar_hl:
