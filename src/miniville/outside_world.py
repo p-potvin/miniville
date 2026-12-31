@@ -1,4 +1,4 @@
-"""Outside-World Interface: Freight Convoys, Regional Market & Migration Pulse (v2.92).
+"""Outside-World Interface: Freight Convoys, Regional Market & Migration Pulse (v2.92, v5.37).
 
 Connects Miniville to a deterministic surrounding region without violating
 the closed-town money conservation invariant (`total_money_cents` unchanged):
@@ -307,3 +307,15 @@ def recent_history(conn: sqlite3.Connection, *, limit: int = 14) -> list[dict[st
         (lim,),
     ).fetchall()
     return [dict(r) for r in rows]
+
+
+def regional_headline(conn: sqlite3.Connection) -> str | None:
+    """Return a concise observer headline summarizing latest freight, prices, and visitors."""
+    ow = latest_status(conn)
+    if not ow:
+        return None
+    return (
+        f"Regional wire (day {ow['day']}): freight {ow['freight_status']}, "
+        f"prices x{float(ow['price_multiplier']):.2f}, "
+        f"{int(ow.get('visitors') or 0)} visitor(s)."
+    )
