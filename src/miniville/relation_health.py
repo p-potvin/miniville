@@ -1,4 +1,4 @@
-"""Social Cohesion, Polarization & Footprint Health Metrics (v1.23).
+"""Social Cohesion, Polarization & Footprint Health Metrics (v1.23, v5.32).
 
 Zero new tables, strictly bounded SQLite aggregate queries giving a fast
 health snapshot of the relational layer (including row counts so memory and
@@ -116,3 +116,14 @@ def social_health_metrics(conn: sqlite3.Connection) -> dict[str, Any]:
             "clique_rivalries": rivalry_rows,
         },
     }
+
+
+def health_headline(conn: sqlite3.Connection) -> str:
+    """Return a concise one-line pulse of village social health."""
+    m = social_health_metrics(conn)
+    boycott_note = f", {m['active_boycotts']} boycott(s)" if m["active_boycotts"] else ""
+    return (
+        f"Town health: {m['cohesion_score']}/100 cohesion "
+        f"(avg trust {m['avg_trust']}, grudges {m['grudge_ratio']:.0%}, "
+        f"clique coverage {m['clique_coverage']:.0%}{boycott_note})."
+    )

@@ -1,4 +1,4 @@
-"""Trust-Weighted Social Capital & Village Pillars (v1.31).
+"""Trust-Weighted Social Capital & Village Pillars (v1.31, v5.31).
 
 Zero new tables, strictly bounded SQLite read-only scoring that measures each
 resident's relational standing from lived actions:
@@ -175,3 +175,22 @@ def top_social_pillars(conn: sqlite3.Connection, limit: int = 10) -> list[dict[s
 
     ranked.sort(key=lambda x: (-x["social_capital"], -x["standing"], x["agent_id"]))
     return ranked[:cap]
+
+
+def social_pillars_headline(conn: sqlite3.Connection, limit: int = 5) -> str | None:
+    """Return a concise observer headline spotlighting the top village pillar."""
+    pillars = top_social_pillars(conn, limit=limit)
+    if not pillars:
+        return None
+    top = pillars[0]
+    parts = [f"{top['trusted_by_count']} trusted"]
+    if top["truces_mediated"]:
+        parts.append(f"{top['truces_mediated']} truce(s)")
+    if top["aid_given_count"]:
+        parts.append(f"{top['aid_given_count']} aid gift(s)")
+    if top["brigade_rescues"]:
+        parts.append(f"{top['brigade_rescues']} rescue(s)")
+    return (
+        f"Village pillar: {top['name']} "
+        f"(social capital {top['social_capital']}, {', '.join(parts)})."
+    )
