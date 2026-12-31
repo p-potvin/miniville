@@ -1,4 +1,4 @@
-"""Inter-Clique Tension & Rivalry Index (v1.20).
+"""Inter-Clique Tension & Rivalry Index (v1.20, v5.41).
 
 Pure SQLite bounded aggregation (every 7 days, <= 10 pairs, zero in-memory
 graph): joins the latest `social_cliques` memberships with active `trust_scores`
@@ -176,3 +176,16 @@ def clique_rivalry_summary(conn: sqlite3.Connection, limit: int = 10) -> dict[st
         "escalated": bool(peak_grudge >= 15.0 or flareups_7d > 0),
         "rivalries": items,
     }
+
+
+def rivalry_headline(conn: sqlite3.Connection, limit: int = 10) -> str | None:
+    """Return a concise observer headline for the sharpest inter-clique rivalry."""
+    s = clique_rivalry_summary(conn, limit=limit)
+    if s["total_rivalries"] == 0:
+        return None
+    top = s["rivalries"][0]
+    tag = "escalated" if s["escalated"] else "simmering"
+    return (
+        f"Circle rivalry ({tag}): {top['clique_a_name']} vs {top['clique_b_name']} "
+        f"({top['grudge_edges']} grudge link(s), avg {top['avg_grudge']})."
+    )

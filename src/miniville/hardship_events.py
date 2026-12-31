@@ -1,4 +1,4 @@
-"""Compound Hardship & Town Friction Engine (v3.43).
+"""Compound Hardship & Town Friction Engine (v3.43, v5.39).
 
 Turns regional supply shocks, utility brownouts, severe weather, and tight
 household wallets into observable social drama—bounded, SQLite-first,
@@ -513,3 +513,16 @@ def hardship_status(conn: sqlite3.Connection, *, limit: int = 15) -> dict[str, A
             for r in rows
         ],
     }
+
+
+def hardship_headline(conn: sqlite3.Connection, *, limit: int = 15) -> str | None:
+    """Return a concise observer headline summarizing recorded hardship events."""
+    st = hardship_status(conn, limit=limit)
+    if st["total"] == 0:
+        return None
+    shared_dollars = st["total_shared_cents"] / 100.0
+    return (
+        f"Hardship ledger: {st['total']} event(s) "
+        f"({st['price_squeezes']} squeeze, {st['feud_flareups']} flare-up, "
+        f"{st['pantry_splits']} pantry split; ${shared_dollars:.2f} shared)."
+    )

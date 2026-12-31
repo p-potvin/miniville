@@ -1,4 +1,4 @@
-"""Trust-Backed Loan Cosigning, Peace Bonds & Fragile-Tie Strain (v2.87).
+"""Trust-Backed Loan Cosigning, Peace Bonds & Fragile-Tie Strain (v2.87, v5.40).
 
 Connects existing relational detectors (`trust_hotspots`, `trust_mediators`,
 `trust_fragile`) directly to core economic, judicial, and civic systems:
@@ -546,3 +546,16 @@ def guarantees_summary(conn: sqlite3.Connection) -> dict[str, Any]:
         "strain_alerts": int(row["strain_alerts"]),
         "total_backed_cents": int(row["total_backed_cents"]),
     }
+
+
+def guarantees_headline(conn: sqlite3.Connection) -> str | None:
+    """Return a concise observer headline summarizing civic guarantees backing."""
+    s = guarantees_summary(conn)
+    if s["total_events"] == 0:
+        return None
+    dollars = s["total_backed_cents"] / 100.0
+    return (
+        f"Civic backing: {s['loans_rescued']} loan(s) rescued, "
+        f"{s['peace_bonds_posted']} peace bond(s), {s['strain_alerts']} strain alert(s) "
+        f"(${dollars:.2f} backed)."
+    )
