@@ -1,4 +1,4 @@
-"""Per-Resident Relational Dossier (v1.21).
+"""Per-Resident Relational Dossier (v1.21, v5.38).
 
 Zero new tables, strictly `LIMIT`-bounded indexed SQLite queries returning a
 compact snapshot of any resident's social standing:
@@ -196,3 +196,22 @@ def resident_dossier(conn: sqlite3.Connection, agent_id: int, limit: int = 5) ->
         "hardship_history": hardship_history,
         "gossip_reputation": gossip_reputation,
     }
+
+
+def dossier_headline(conn: sqlite3.Connection, agent_id: int, limit: int = 5) -> str | None:
+    """Return a concise one-line relational summary for `agent_id`, or None if absent."""
+    d = resident_dossier(conn, agent_id, limit=limit)
+    if not d:
+        return None
+    ag = d["agent"]
+    rep = d["gossip_reputation"]
+    parts = [
+        f"{len(d['trusts_agent'])} ally/allies",
+        f"{len(d['active_grudges'])} grudge(s)",
+        f"gossip net {rep['net']:+d}",
+    ]
+    if d["cliques"]:
+        parts.append(f"circle: {d['cliques'][0]['name']}")
+    if d["mentorships"]:
+        parts.append(f"{len(d['mentorships'])} mentorship(s)")
+    return f"{ag['name']} (standing {float(ag['standing'] or 0.0):.0f}): {', '.join(parts)}."

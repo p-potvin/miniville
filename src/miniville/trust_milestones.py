@@ -1,4 +1,4 @@
-"""Mutual High-Trust Bond Milestones (v1.64).
+"""Mutual High-Trust Bond Milestones (v1.64, v5.35).
 
 Bounded daily SQLite step (<= 3 milestones/day, zero in-memory graph):
 records pairs whose mutual trust (`a -> b` and `b -> a`) both reach
@@ -102,3 +102,15 @@ def list_bond_milestones(conn: sqlite3.Connection, limit: int = 15) -> list[dict
         (max(1, min(limit, 50)),),
     ).fetchall()
     return [dict(row) for row in rows]
+
+
+def milestones_headline(conn: sqlite3.Connection, limit: int = 15) -> str | None:
+    """Return a concise observer headline for the latest mutual bond milestone."""
+    items = list_bond_milestones(conn, limit=limit)
+    if not items:
+        return None
+    top = items[0]
+    return (
+        f"Bond milestone: {top['a_name']} & {top['b_name']} "
+        f"(avg trust {float(top['avg_trust']):.1f}, day {top['day']}; {len(items)} recorded)."
+    )
