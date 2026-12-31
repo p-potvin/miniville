@@ -1,4 +1,4 @@
-"""Cascading Emergency Resilience & Grounded Sci-Fi Modernization (v2.95).
+"""Cascading Emergency Resilience & Grounded Sci-Fi Modernization (v2.95, v5.36).
 
 Connects existing town systems into a closed resilience & modernization loop:
 - Reads ``weather_days`` (severity), ``utility_days`` (brownouts/outages), and
@@ -392,3 +392,15 @@ def resilience_status(conn: sqlite3.Connection, *, limit: int = 15) -> dict[str,
         "hardship_events_7d": hardship_7d,
         "recent_emergencies": events,
     }
+
+
+def resilience_headline(conn: sqlite3.Connection, limit: int = 5) -> str | None:
+    """Return a concise observer headline for the latest emergency or civic upgrade."""
+    st = resilience_status(conn, limit=limit)
+    if st["recent_emergencies"]:
+        e = st["recent_emergencies"][0]
+        return f"Emergency alert: {e['summary']}."
+    if st["active_upgrades"]:
+        u = st["active_upgrades"][-1]
+        return f"Civic upgrade: {u['label']} online ({u['effect_summary']})."
+    return None
